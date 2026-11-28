@@ -103,7 +103,7 @@ dimensions:
       - city
   - name: Franchise Country
     expr: franchises.country
-    comment: "Country where the franchise is located (US, Japan, Australia, ...); 'sales in <country>' means this field. Uses 'US', not 'USA'"
+    comment: "Country where the franchise is located; 'sales in <country>' means this field. Values: Australia, Canada, France, Germany, Italy, Japan, Netherlands, Sweden, US. Filter with = on the exact value, never LIKE/ILIKE ('%US%' also matches Australia). United States / USA / America = 'US'"
     synonyms:
       - country
       - store country
