@@ -81,6 +81,14 @@ def test_layout(project):
     assert not (target / "docs" / "plans" / "PROJECT_MEMORY.md").exists()
 
 
+def test_gitignore_covers_build_status(project):
+    target, report = project
+    assert ".gitignore" in report.written
+    manifest = json.loads((target / "docs" / "plans" / "waves.json").read_text())
+    lines = (target / ".gitignore").read_text().splitlines()
+    assert f"{manifest['status_dir'].strip('/')}/" in lines
+
+
 def test_every_plan_file_in_manifest_exists(project):
     target, _ = project
     manifest = json.loads((target / "docs" / "plans" / "waves.json").read_text())

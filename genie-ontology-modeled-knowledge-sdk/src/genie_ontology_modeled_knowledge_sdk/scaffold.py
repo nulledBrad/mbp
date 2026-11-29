@@ -11,6 +11,7 @@ What it creates (``docs/plans/INDEX.md`` "Run project layout")::
     <project>/
     ├── sdk_config.json
     ├── PROJECT_MEMORY.md                 # templates/run/PROJECT_MEMORY.md
+    ├── .gitignore                        # templates/run/.gitignore (.build-status/)
     ├── ontology-metric-views/            # templates/ontology-metric-views
     │   └── src/genie_ontology_modeled_knowledge_sdk_vendored/{mv_yaml,manifest,geniespace}.py
     ├── ontology-genie-agents/            # templates/ontology-genie-agents
@@ -170,6 +171,10 @@ def _plan(sdk_root: Path, cfg: SdkConfig, values: dict[str, str]) -> list[tuple[
     if not memory.is_file():
         raise FileNotFoundError(f"run kit file missing: {memory}")
     out.append((Path("PROJECT_MEMORY.md"), _render_bytes(memory.read_bytes(), values)))
+    gitignore = run / ".gitignore"
+    if not gitignore.is_file():
+        raise FileNotFoundError(f"run kit file missing: {gitignore}")
+    out.append((Path(".gitignore"), gitignore.read_bytes()))
 
     for module in VENDORED_MODULES:
         src = pkg / module
