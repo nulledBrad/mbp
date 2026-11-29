@@ -8,7 +8,7 @@ Benchmark each deployed `{{domain_name}}` Genie Agent with 10-20 questions, then
 * SDK functions (`genie_ontology_modeled_knowledge_sdk.benchmark`): `load_questions(path)`, `run_benchmark(space_id, questions, ws, timeout_s=120)`, `score(results)`, `write_results_md(summary, results, path)`. Metric view checks: the `mv_yaml` validator CLI and `manifest.build_manifest` (vendored copy under `ontology-metric-views/src`).
 * Inputs: `docs/deployment/deployment_results.md` (space ids), `docs/research/**`, `docs/semantics/**`, metric view YAML, and agent files.
 * Use a single `docs/tuning/benchmark_questions.yml`, with each question tagged `agent:<agent_name>`.
-* Approvals: `bundle.deploy` of the two project bundles is implied by `allow_deploy`. Re-running `register_metric_views` is approved in the session's `authorizations`. Deploy no other bundle or target.
+* Approvals: `bundle.deploy` of the two project bundles and re-running `register_metric_views` are approved in the session's `authorizations`. Deploy no other bundle or target.
 * Committed files stay tokenized. The overrides files are owner-only.
 
 ## Tasks

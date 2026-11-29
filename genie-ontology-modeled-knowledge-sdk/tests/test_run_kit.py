@@ -137,6 +137,28 @@ def test_discovery_wave_is_parallel(manifest):
     assert len(disc) == 1, "research, context and EDA must share one wave"
 
 
+def test_deploy_sessions_approve_their_bundles(manifest):
+    """allow_deploy only implies bundle.deploy of a bundle at build_root; the project bundles are subfolders."""
+    bundles = {"06": {"ontology-metric-views"}, "09": {"ontology-genie-agents"},
+               "10": {"ontology-metric-views", "ontology-genie-agents"}}
+    sessions = {s["session_id"]: s for w in manifest["waves"] for s in w["sessions"]}
+    assert {sid for sid, s in sessions.items() if s.get("allow_deploy")} == set(bundles)
+    for sid, expected in bundles.items():
+        targets = [a["target"] for a in sessions[sid].get("authorizations", []) if a["action"] == "bundle.deploy"]
+        assert {b for b in expected if any(t.startswith(f"{b} bundle") for t in targets)} == expected, sid
+    gbw = _find_build_waves()
+    if gbw is None:
+        pytest.skip("genie-build-waves not found (set GENIE_BUILD_WAVES_DIR or place it next to the SDK)")
+    sys.path.insert(0, str(gbw / "src" / "notebooks"))
+    try:
+        az = importlib.import_module("authorizations")
+    finally:
+        sys.path.pop(0)
+    for sid in bundles:
+        plan = render((RUN_DIR / sessions[sid]["plan_file"]).read_text())
+        assert az.deploy_approval_warnings(manifest, sessions[sid], plan) == [], sid
+
+
 def test_single_deployer_per_wave(manifest):
     for wave in manifest["waves"]:
         deployers = [s for s in wave["sessions"] if s.get("allow_deploy") or s.get("mode") == "converge"]

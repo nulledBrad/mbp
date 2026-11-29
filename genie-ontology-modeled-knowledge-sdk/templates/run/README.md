@@ -22,7 +22,7 @@ See [INDEX.md](INDEX.md). There are 7 waves: `0` inputs check, `1` discovery (re
    * `manifest_path` = `<build_root>/docs/plans/waves.json`
    * `branch` = the feature branch
    * the SDK skills: publish or copy `skills/ontology-*` so that build sessions can load them (`skills` overrides in the manifest, or the workspace skills folder of the job's run-as user)
-4. **Run setup**, then check that `validate_manifest` reports 0 errors. Setup renders each session's `authorizations` into its prompt. Review them: sessions 06 and 10 are approved to run `register_metric_views`, and session 07 to write UC Pages.
+4. **Run setup**, then check that `validate_manifest` reports 0 errors. Setup renders each session's `authorizations` into its prompt. Review them: sessions 06, 09 and 10 are approved to deploy their project bundles (`allow_deploy` alone only covers a bundle at `build_root`), sessions 06 and 10 to run `register_metric_views`, and session 07 to write UC Pages.
 5. **Start the build job.** Watch each wave's gate. Waves `3`, `5` and `6` need the required checks `registration_job`, `mv_smoke`, `agent_probe` and `benchmark_results`.
 6. **Review and merge** the feature branch PR yourself. Sessions and the integrator never push to `main`.
 

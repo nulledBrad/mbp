@@ -6,7 +6,7 @@ Deploy the `ontology-metric-views` bundle to the `{{bundle_target}}` target and 
 ## Context
 * Skill: none required. The bundle README (`ontology-metric-views/README.md`) documents the variables, the overrides file and the run command.
 * Workspace values (catalog, warehouse) come from the gitignored `ontology-metric-views/.databricks/bundle/{{bundle_target}}/variable-overrides.json`, written by the owner. Never print, edit or commit it. If it is missing, stop with `status: "blocked"`.
-* Approvals: `bundle.deploy` of this bundle is implied by `allow_deploy`. Running the job is approved in the session's `authorizations` (rendered into the prompt). Deploy nothing else.
+* Approvals: `bundle.deploy` of this bundle and running the job are approved in the session's `authorizations` (rendered into the prompt). Deploy nothing else.
 * Job tasks: `generate_manifest` -> `register_each_mv` (for_each) -> `smoke_test` -> `cardinality_test`.
 
 ## Tasks

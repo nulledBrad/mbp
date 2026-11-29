@@ -6,7 +6,7 @@ Render and deploy the `ontology-genie-agents` bundle to the `{{bundle_target}}` 
 ## Context
 * Skill: none required. `ontology-genie-agents/README.md` documents the render step, the overrides file and deploy (`genie_spaces` resource, `engine: direct`).
 * Workspace values come from the gitignored `ontology-genie-agents/.databricks/bundle/{{bundle_target}}/variable-overrides.json`, written by the owner. Never print, edit or commit it. If it is missing, stop with `status: "blocked"`.
-* Approvals: `bundle.deploy` of this bundle is implied by `allow_deploy`. Asking a question through the Genie conversation API is a read of the deployed agent.
+* Approvals: `bundle.deploy` of this bundle is approved in the session's `authorizations` (rendered into the prompt). Asking a question through the Genie conversation API is a read of the deployed agent.
 * Do not edit agent files here. A defect in an agent file is session 08's: record a `request` and stop with `status: "fail"`.
 
 ## Tasks
