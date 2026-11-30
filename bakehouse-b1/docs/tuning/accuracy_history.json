@@ -84,5 +84,25 @@
       "correct": 121,
       "n": 137
     }
+  },
+  {
+    "changes": [
+      "franchises: Franchise Size comment, order by Franchise Size Rank, no CASE over size codes (a1)",
+      "suppliers: Supplier Size comment, order by Supplier Size Rank (a2); Supplier City comment, list every city unless a single city is asked for (a3)"
+    ],
+    "eval_run_id": "01f1ed11578311889db6cfc6f123323c",
+    "holdout": {
+      "accuracy": 0.8918918918918919,
+      "correct": 33,
+      "n": 37
+    },
+    "iteration": 4,
+    "label": "iteration_04",
+    "started_at": "2026-11-30T22:56:56+00:00",
+    "tuning": {
+      "accuracy": 0.9051094890510949,
+      "correct": 124,
+      "n": 137
+    }
   }
 ]

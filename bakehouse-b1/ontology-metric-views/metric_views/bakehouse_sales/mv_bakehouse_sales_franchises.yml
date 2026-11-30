@@ -49,7 +49,7 @@ dimensions:
       - market
   - name: Franchise Size
     expr: source.size
-    comment: "Franchise size class. Ordinal order S < M < L < XL < XXL; sort by Franchise Size Rank, not alphabetically. For a group of sizes (for example XL and XXL), return one combined value unless a breakdown is asked for"
+    comment: "Franchise size class. Ordinal order S < M < L < XL < XXL; sort by Franchise Size Rank, not alphabetically. To order sizes from smallest to largest (or the reverse), also select Franchise Size Rank and ORDER BY it; do not write a CASE over the size codes. For a group of sizes (for example XL and XXL), return one combined value unless a breakdown is asked for"
     synonyms:
       - size
       - store size

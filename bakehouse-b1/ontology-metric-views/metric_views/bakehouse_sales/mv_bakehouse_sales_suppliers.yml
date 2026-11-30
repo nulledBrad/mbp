@@ -32,9 +32,10 @@ dimensions:
       - sourcing region
   - name: Supplier City
     expr: source.city
+    comment: "Supplier city. For 'which supplier cities ...' questions, list every city ranked by the measure; keep only the top one when the question asks for a single city"
   - name: Supplier Size
     expr: source.size
-    comment: "Supplier size class. Ordinal order S < M < L < XL < XXL; sort by Supplier Size Rank"
+    comment: "Supplier size class. Ordinal order S < M < L < XL < XXL; sort by Supplier Size Rank. To order sizes from smallest to largest (or the reverse), also select Supplier Size Rank and ORDER BY it; do not write a CASE over the size codes"
   - name: Supplier Size Rank
     expr: >-
       CASE source.size WHEN 'S' THEN 1 WHEN 'M' THEN 2 WHEN 'L' THEN 3
