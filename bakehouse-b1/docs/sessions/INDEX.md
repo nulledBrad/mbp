@@ -2,6 +2,7 @@
 
 One line per session summary, newest first. Maintained by the wave integrator.
 
+* 2026-11-30 | wave 3 | session 06 | Metric View Registration & Smoke Tests | edit | pass | [summary](2026-11-30_w3-06-metric-view-registration.md)
 * 2026-11-30 | wave 2 | session 05 | Metric View YAML Synthesis | edit | pass | [summary](2026-11-30_w2-05-metric-view-synthesis.md)
 * 2026-11-30 | wave 1 | session 04 | Deep EDA & Join Cardinality | edit | pass | [summary](2026-11-30_w1-04-deep-eda.md)
 * 2026-11-30 | wave 1 | session 03 | Supplemental Context Extraction | edit | pass | [summary](2026-11-30_w1-03-supplemental-context.md)
