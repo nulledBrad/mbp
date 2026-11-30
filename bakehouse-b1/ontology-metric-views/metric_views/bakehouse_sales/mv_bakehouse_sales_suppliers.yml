@@ -1,0 +1,68 @@
+# subdomain: franchise_network
+# Supplier-grain metrics. One row of source = one ingredient supplier.
+# KPIs: Supplier Count, Approved Supplier Count, Approved Supplier Share.
+version: 1.1
+comment: >-
+  Bakehouse ingredient suppliers, one row per supplier (27 suppliers, one ingredient each). Counts
+  suppliers by continent, size, ingredient and approval. Only suppliers with approved = 'Y' count as
+  approved (on current data every supplier is approved). Which supplier serves which franchise is
+  in the franchises view.
+
+source: ${source_catalog}.${source_schema}.sales_suppliers
+
+dimensions:
+  - name: Supplier ID
+    expr: source.supplierID
+  - name: Supplier Name
+    expr: source.name
+    synonyms:
+      - supplier
+      - vendor
+  - name: Supplier Ingredient
+    expr: source.ingredient
+    comment: "Ingredient the supplier provides (one per supplier, e.g. ginger, oats, almonds, cacao)"
+    synonyms:
+      - ingredient
+  - name: Supplier Continent
+    expr: source.continent
+    comment: "Values: Asia, Europe, South America, Africa, North America, Central America"
+    synonyms:
+      - continent
+      - sourcing region
+  - name: Supplier City
+    expr: source.city
+  - name: Supplier Size
+    expr: source.size
+    comment: "Supplier size class. Ordinal order S < M < L < XL < XXL; sort by Supplier Size Rank"
+  - name: Supplier Size Rank
+    expr: >-
+      CASE source.size WHEN 'S' THEN 1 WHEN 'M' THEN 2 WHEN 'L' THEN 3
+      WHEN 'XL' THEN 4 WHEN 'XXL' THEN 5 END
+    comment: "Sort key for Supplier Size: 1 = S, 2 = M, 3 = L, 4 = XL, 5 = XXL"
+  - name: Supplier Approved
+    expr: source.approved
+    comment: "Approval flag; 'Y' = approved supplier"
+    synonyms:
+      - approved
+      - approval status
+
+measures:
+  - name: Supplier Count
+    expr: COUNT(DISTINCT source.supplierID)
+    comment: "Number of distinct ingredient suppliers (27 in total)"
+    synonyms:
+      - number of suppliers
+      - vendor count
+  - name: Approved Supplier Count
+    expr: COUNT(DISTINCT source.supplierID) FILTER (WHERE source.approved = 'Y')
+    comment: "Number of suppliers with approved = 'Y'"
+    synonyms:
+      - approved suppliers
+  - name: Approved Supplier Share
+    expr: MEASURE(`Approved Supplier Count`) / MEASURE(`Supplier Count`)
+    comment: "Approved suppliers divided by all suppliers (100% on current data)"
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1

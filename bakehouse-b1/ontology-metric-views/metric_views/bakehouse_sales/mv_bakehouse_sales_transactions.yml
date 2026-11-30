@@ -1,0 +1,281 @@
+# subdomain: sales
+# Transaction-grain sales metrics. One row of source = one point-of-sale transaction (one product line).
+# KPIs: Revenue, Units Sold, Transaction Count, Average Order Value, Average Unit Price,
+# Units per Transaction, Active Customers, Franchises With Sales, Revenue per Franchise.
+version: 1.1
+comment: >-
+  Bakehouse point-of-sale transactions, one row per transaction (one product line). Revenue, units,
+  transaction counts, average order value and average unit price by date, product, payment method,
+  franchise location and size, ingredient supplier and customer geography. "Sales in <place>" means
+  the franchise location (Franchise Country / Franchise City); customer geography is used only for
+  "customers from <place>". With no period given, all data is used: 2024-05-01 to 2024-05-17
+  (the last day is partial, data ends 11:48). Card numbers and customer names or contact details
+  are deliberately not exposed. Costs, margins, staffing, inventory and ratings are not in the data.
+
+source: ${source_catalog}.${source_schema}.sales_transactions
+
+joins:
+  # verified: sales_transactions -> sales_customers on customerID = customerID, orphan_rate 0.0
+  - name: customers
+    source: ${source_catalog}.${source_schema}.sales_customers
+    on: source.customerID = customers.customerID
+    cardinality: many_to_one
+    rely:
+      at_most_one_match: true
+  # verified: sales_transactions -> sales_franchises on franchiseID = franchiseID, orphan_rate 0.0
+  - name: franchises
+    source: ${source_catalog}.${source_schema}.sales_franchises
+    on: source.franchiseID = franchises.franchiseID
+    cardinality: many_to_one
+    rely:
+      at_most_one_match: true
+    joins:
+      # one_to_one on matched keys; the left join keeps the 21 unmatched franchises as Unknown supplier.
+      # verified: sales_franchises -> sales_suppliers on supplierID = supplierID, orphan_rate 0.4375
+      - name: suppliers
+        source: ${source_catalog}.${source_schema}.sales_suppliers
+        on: franchises.supplierID = suppliers.supplierID
+        cardinality: many_to_one
+        rely:
+          at_most_one_match: true
+
+dimensions:
+  - name: Transaction Time
+    expr: source.dateTime
+    comment: "Transaction timestamp"
+    format:
+      type: date_time
+      date_format: year_month_day
+      time_format: locale_hour_minute
+  - name: Transaction Date
+    expr: DATE(source.dateTime)
+    comment: "Calendar day of the transaction (default time grain). Data covers 2024-05-01 to 2024-05-17; 2024-05-17 is a partial day."
+    synonyms:
+      - day
+      - sales date
+    format:
+      type: date
+      date_format: year_month_day
+  - name: Transaction Week
+    expr: DATE(DATE_TRUNC('WEEK', source.dateTime))
+    comment: "Week of the transaction; weeks start on Monday"
+    synonyms:
+      - week
+    format:
+      type: date
+      date_format: year_month_day
+  - name: Transaction Month
+    expr: DATE(DATE_TRUNC('MONTH', source.dateTime))
+    comment: "Month of the transaction (all current data is in May 2024)"
+    synonyms:
+      - month
+    format:
+      type: date
+      date_format: locale_short_month
+  - name: Day of Week
+    expr: DATE_FORMAT(source.dateTime, 'EEEE')
+    comment: "Weekday name of the transaction (Monday ... Sunday)"
+    synonyms:
+      - weekday
+  - name: Product
+    expr: source.product
+    comment: "Bakery product sold. Values: Golden Gate Ginger, Tokyo Tidbits, Outback Oatmeal, Pearly Pies, Austin Almond Biscotti, Orchard Oasis"
+    synonyms:
+      - bakery product
+      - item
+      - menu item
+      - baked good
+  - name: Payment Method
+    expr: INITCAP(source.paymentMethod)
+    comment: "How the customer paid, capitalised for display. Values: Amex, Mastercard, Visa (stored lowercase in the source)"
+    synonyms:
+      - payment type
+      - tender type
+      - card type
+      - method of payment
+  - name: Franchise ID
+    expr: source.franchiseID
+    comment: "Franchise identifier. Use it to count or rank franchises, because franchise names are not unique (46 names for 48 franchises)"
+  - name: Franchise Name
+    expr: franchises.name
+    comment: "Name of the franchise location where the sale happened. Not unique: group by Franchise ID as well when ranking franchises"
+    synonyms:
+      - franchise
+      - store
+      - outlet
+      - location
+      - shop
+  - name: Franchise City
+    expr: franchises.city
+    comment: "City of the franchise where the sale happened (use for 'sales in <city>')"
+    synonyms:
+      - store city
+      - city
+  - name: Franchise Country
+    expr: franchises.country
+    comment: "Country of the franchise where the sale happened (use for 'sales in <country>'). Exact values: Japan, US, Australia, Canada, France, Germany, Italy, Netherlands, Sweden. The United States is stored as 'US'; match values exactly, never with LIKE patterns"
+    synonyms:
+      - store country
+      - country
+      - market
+  - name: Franchise Size
+    expr: franchises.size
+    comment: "Franchise size class. Ordinal order S < M < L < XL < XXL; sort by Franchise Size Rank, not alphabetically"
+    synonyms:
+      - store size
+      - outlet size
+  - name: Franchise Size Rank
+    expr: >-
+      CASE franchises.size WHEN 'S' THEN 1 WHEN 'M' THEN 2 WHEN 'L' THEN 3
+      WHEN 'XL' THEN 4 WHEN 'XXL' THEN 5 END
+    comment: "Sort key for Franchise Size: 1 = S, 2 = M, 3 = L, 4 = XL, 5 = XXL"
+  - name: Supplier Name
+    expr: COALESCE(franchises.suppliers.name, 'Unknown supplier')
+    comment: "Ingredient supplier serving the franchise. 21 of 48 franchises (about half of revenue) reference a supplier that is not in the supplier table; their sales are labelled 'Unknown supplier' and are never dropped"
+    synonyms:
+      - supplier
+      - vendor
+      - ingredient supplier
+  - name: Supplier Ingredient
+    expr: COALESCE(franchises.suppliers.ingredient, 'Unknown supplier')
+    comment: "Ingredient supplied to the franchise by its supplier ('Unknown supplier' when the supplier is missing)"
+    synonyms:
+      - ingredient
+  - name: Supplier Continent
+    expr: COALESCE(franchises.suppliers.continent, 'Unknown supplier')
+    comment: "Continent of the franchise's ingredient supplier ('Unknown supplier' when the supplier is missing)"
+  - name: Supplier Approved
+    expr: COALESCE(franchises.suppliers.approved, 'Unknown supplier')
+    comment: "Supplier approval flag: 'Y' = approved supplier, 'Unknown supplier' when the supplier is missing. Only 'Y' counts as approved"
+    synonyms:
+      - approved supplier
+  - name: Customer City
+    expr: customers.city
+    comment: "Home city of the customer. Use only for 'customers from <city>'; sales locations use Franchise City"
+  - name: Customer Country
+    expr: customers.country
+    comment: "Home country of the customer. Use only for 'customers from <country>'. Exact values: Australia, USA, Japan (customers use 'USA', franchises use 'US')"
+  - name: Customer Continent
+    expr: customers.continent
+    comment: "Home continent of the customer. Values: Oceania, North America, Asia. Use only for 'customers from <place>'"
+  - name: Customer Gender
+    expr: customers.gender
+    comment: "Customer gender. Values: female, male"
+
+measures:
+  - name: Revenue
+    expr: SUM(source.totalPrice)
+    comment: "Total sales value: sum of totalPrice, which already equals quantity x unit price on every row (never recompute it). Currency is not stated in the data. All data: 66,471"
+    synonyms:
+      - sales
+      - total sales
+      - turnover
+      - gross sales
+      - sales revenue
+  - name: Units Sold
+    expr: SUM(source.quantity)
+    comment: "Total number of product units sold (sum of quantity)"
+    synonyms:
+      - quantity
+      - quantity sold
+      - volume
+      - items sold
+  - name: Transaction Count
+    expr: COUNT(DISTINCT source.transactionID)
+    comment: "Number of point-of-sale transactions (distinct transactionID)"
+    synonyms:
+      - transactions
+      - number of sales
+      - orders
+      - order count
+      - tickets
+  - name: Average Order Value
+    expr: MEASURE(`Revenue`) / MEASURE(`Transaction Count`)
+    comment: "Revenue divided by the number of transactions (average transaction value)"
+    synonyms:
+      - AOV
+      - average transaction value
+      - average ticket
+      - average basket value
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 2
+  - name: Average Unit Price
+    expr: MEASURE(`Revenue`) / MEASURE(`Units Sold`)
+    comment: "Weighted average price per unit: Revenue divided by Units Sold (not a plain average of unit prices)"
+    synonyms:
+      - average price
+      - price per unit
+      - average selling price
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 2
+  - name: Units per Transaction
+    expr: MEASURE(`Units Sold`) / MEASURE(`Transaction Count`)
+    comment: "Average number of units per transaction: Units Sold divided by Transaction Count"
+    synonyms:
+      - basket size
+      - items per transaction
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 2
+  - name: Active Customers
+    expr: COUNT(DISTINCT source.customerID)
+    comment: "Number of distinct customers with at least one transaction in the filtered period (customers who bought something)"
+    synonyms:
+      - unique customers
+      - buying customers
+      - customers who bought
+  - name: Franchises With Sales
+    expr: COUNT(DISTINCT source.franchiseID)
+    comment: "Number of distinct franchises with at least one transaction in the filtered period"
+    synonyms:
+      - active franchises
+      - selling franchises
+  - name: Revenue per Franchise
+    expr: MEASURE(`Revenue`) / MEASURE(`Franchises With Sales`)
+    comment: "Revenue divided by the number of franchises with sales in the filtered period"
+    synonyms:
+      - sales per franchise
+      - average franchise revenue
+      - sales per store
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 2
+
+materialization:
+  mode: relaxed
+  schedule: every 6 hours
+  materialized_views:
+    - name: sales_by_week_product_franchise
+      type: aggregated
+      dimensions:
+        - Transaction Week
+        - Product
+        - Payment Method
+        - Franchise Country
+        - Franchise Size
+      measures:
+        - "*"
+      refresh_policy: auto
+      cluster_by:
+        auto: true
+    - name: sales_by_supplier
+      type: aggregated
+      dimensions:
+        - Supplier Name
+        - Supplier Ingredient
+        - Franchise Country
+      measures:
+        - "*"
+      refresh_policy: auto
+      cluster_by:
+        auto: true

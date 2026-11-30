@@ -1,0 +1,100 @@
+# subdomain: franchise_network
+# Franchise-grain metrics. One row of source = one franchise location.
+# KPIs: Franchise Count (franchises by size, country, city), supplier coverage of franchises.
+version: 1.1
+comment: >-
+  Bakehouse franchise network, one row per franchise location (48 franchises), with the ingredient
+  supplier that serves each one. Counts franchises by country, city, size and supplier. Franchise
+  size order is S < M < L < XL < XXL. 21 of 48 franchises reference a supplier that is not in the
+  supplier table; they are kept and labelled 'Unknown supplier'. For sales or reviews by franchise
+  use the transactions or customer reviews views.
+
+source: ${source_catalog}.${source_schema}.sales_franchises
+
+joins:
+  # one_to_one on matched keys; the left join keeps the 21 unmatched franchises as Unknown supplier.
+  # verified: sales_franchises -> sales_suppliers on supplierID = supplierID, orphan_rate 0.4375
+  - name: suppliers
+    source: ${source_catalog}.${source_schema}.sales_suppliers
+    on: source.supplierID = suppliers.supplierID
+    cardinality: many_to_one
+    rely:
+      at_most_one_match: true
+
+dimensions:
+  - name: Franchise ID
+    expr: source.franchiseID
+    comment: "Franchise identifier; names are not unique (46 names for 48 franchises)"
+  - name: Franchise Name
+    expr: source.name
+    comment: "Name of the franchise location. Not unique: count franchises with Franchise Count, not by name"
+    synonyms:
+      - franchise
+      - store
+      - outlet
+      - location
+      - shop
+  - name: Franchise City
+    expr: source.city
+    synonyms:
+      - city
+      - store city
+  - name: Franchise Country
+    expr: source.country
+    comment: "Country of the franchise. Exact values: Japan, US, Australia, Canada, France, Germany, Italy, Netherlands, Sweden. The United States is stored as 'US'; match values exactly, never with LIKE patterns"
+    synonyms:
+      - country
+      - store country
+      - market
+  - name: Franchise Size
+    expr: source.size
+    comment: "Franchise size class. Ordinal order S < M < L < XL < XXL; sort by Franchise Size Rank, not alphabetically"
+    synonyms:
+      - size
+      - store size
+      - outlet size
+  - name: Franchise Size Rank
+    expr: >-
+      CASE source.size WHEN 'S' THEN 1 WHEN 'M' THEN 2 WHEN 'L' THEN 3
+      WHEN 'XL' THEN 4 WHEN 'XXL' THEN 5 END
+    comment: "Sort key for Franchise Size: 1 = S, 2 = M, 3 = L, 4 = XL, 5 = XXL"
+  - name: Supplier Name
+    expr: COALESCE(suppliers.name, 'Unknown supplier')
+    comment: "Ingredient supplier serving the franchise; 'Unknown supplier' when the franchise's supplierID is not in the supplier table"
+    synonyms:
+      - supplier
+      - vendor
+      - ingredient supplier
+  - name: Supplier Ingredient
+    expr: COALESCE(suppliers.ingredient, 'Unknown supplier')
+    comment: "Ingredient the supplier provides to the franchise ('Unknown supplier' when the supplier is missing)"
+    synonyms:
+      - ingredient
+  - name: Supplier Continent
+    expr: COALESCE(suppliers.continent, 'Unknown supplier')
+    comment: "Continent of the franchise's supplier ('Unknown supplier' when the supplier is missing)"
+  - name: Has Known Supplier
+    expr: suppliers.supplierID IS NOT NULL
+    comment: "True when the franchise's supplierID exists in the supplier table"
+
+measures:
+  - name: Franchise Count
+    expr: COUNT(DISTINCT source.franchiseID)
+    comment: "Number of distinct franchise locations (48 in total; by size S 10, M 10, L 9, XL 10, XXL 9)"
+    synonyms:
+      - number of franchises
+      - franchises
+      - store count
+      - outlet count
+      - number of locations
+  - name: Franchises With Known Supplier
+    expr: COUNT(DISTINCT source.franchiseID) FILTER (WHERE suppliers.supplierID IS NOT NULL)
+    comment: "Number of franchises whose supplier is in the supplier table"
+  - name: Supplier Coverage Rate
+    expr: MEASURE(`Franchises With Known Supplier`) / MEASURE(`Franchise Count`)
+    comment: "Share of franchises whose supplier is in the supplier table (27 of 48 overall)"
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1

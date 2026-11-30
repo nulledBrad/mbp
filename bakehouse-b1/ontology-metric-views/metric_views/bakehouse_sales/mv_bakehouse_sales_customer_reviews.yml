@@ -1,0 +1,79 @@
+# subdomain: customer_feedback
+# Review-grain metrics. One row of source = one customer review of a franchise.
+# KPIs: Review Count, Reviewed Franchises, Reviews per Franchise.
+version: 1.1
+comment: >-
+  Bakehouse customer reviews, one row per review (204 reviews across all 48 franchises). Counts
+  reviews by franchise, franchise location and size. Reviews are text only: there is no rating or
+  sentiment column, and sentiment scoring is out of scope. Reviews have no customer link and
+  review_date holds load-batch timestamps (2024-05-20 to 2024-05-31), so review trends over time
+  are not meaningful. Kept separate from transactions: joining both facts through franchise would
+  multiply rows. The review text itself is not exposed.
+
+source: ${source_catalog}.${source_schema}.media_customer_reviews
+
+joins:
+  # verified: media_customer_reviews -> sales_franchises on franchiseID = franchiseID, orphan_rate 0.0
+  - name: franchises
+    source: ${source_catalog}.${source_schema}.sales_franchises
+    on: source.franchiseID = franchises.franchiseID
+    cardinality: many_to_one
+    rely:
+      at_most_one_match: true
+
+dimensions:
+  - name: Review Date
+    expr: DATE(source.review_date)
+    comment: "Load date of the review batch (6 batches between 2024-05-20 and 2024-05-31), not the true review time"
+    format:
+      type: date
+      date_format: year_month_day
+  - name: Franchise ID
+    expr: source.franchiseID
+    comment: "Franchise identifier; names are not unique (46 names for 48 franchises), so rank franchises by ID and show the name"
+  - name: Franchise Name
+    expr: franchises.name
+    comment: "Name of the reviewed franchise location"
+    synonyms:
+      - franchise
+      - store
+      - outlet
+      - location
+  - name: Franchise City
+    expr: franchises.city
+    synonyms:
+      - city
+  - name: Franchise Country
+    expr: franchises.country
+    comment: "Country of the reviewed franchise. Exact values: Japan, US, Australia, Canada, France, Germany, Italy, Netherlands, Sweden ('US' for the United States; match exactly)"
+    synonyms:
+      - country
+  - name: Franchise Size
+    expr: franchises.size
+    comment: "Franchise size class. Ordinal order S < M < L < XL < XXL; sort by Franchise Size Rank"
+  - name: Franchise Size Rank
+    expr: >-
+      CASE franchises.size WHEN 'S' THEN 1 WHEN 'M' THEN 2 WHEN 'L' THEN 3
+      WHEN 'XL' THEN 4 WHEN 'XXL' THEN 5 END
+    comment: "Sort key for Franchise Size: 1 = S, 2 = M, 3 = L, 4 = XL, 5 = XXL"
+
+measures:
+  - name: Review Count
+    expr: COUNT(DISTINCT source.new_id)
+    comment: "Number of customer reviews (distinct review id). 204 in total, at most 6 per franchise"
+    synonyms:
+      - reviews
+      - number of reviews
+      - feedback count
+      - customer feedback
+  - name: Reviewed Franchises
+    expr: COUNT(DISTINCT source.franchiseID)
+    comment: "Number of distinct franchises with at least one review"
+  - name: Reviews per Franchise
+    expr: MEASURE(`Review Count`) / MEASURE(`Reviewed Franchises`)
+    comment: "Average number of reviews per reviewed franchise"
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 2

@@ -1,0 +1,47 @@
+# subdomain: sales
+# Customer-grain metrics. One row of source = one registered customer.
+# KPIs: Customer Count (customer base by geography and gender). Buying customers in a period
+# (Active Customers) live in mv_bakehouse_sales_transactions at transaction grain.
+version: 1.1
+comment: >-
+  Bakehouse customer base, one row per customer. Counts customers by home geography (country,
+  continent, city) and gender. Customer geography answers 'customers from <place>' questions; for
+  sales in a place use the franchise location in the transactions view. Customer names, email,
+  phone, address and postal code are deliberately not exposed: aggregate customers, never list
+  individuals.
+
+source: ${source_catalog}.${source_schema}.sales_customers
+
+dimensions:
+  - name: Customer Country
+    expr: source.country
+    comment: "Home country of the customer. Exact values: Australia, USA, Japan (customers use 'USA'; franchises use 'US'). Match values exactly, never with LIKE patterns"
+    synonyms:
+      - country
+  - name: Customer Continent
+    expr: source.continent
+    comment: "Home continent of the customer. Values: Oceania, North America, Asia (one-to-one with Customer Country)"
+    synonyms:
+      - continent
+      - region
+  - name: Customer City
+    expr: source.city
+    comment: "Home city of the customer"
+    synonyms:
+      - city
+  - name: Customer Gender
+    expr: source.gender
+    comment: "Customer gender. Values: female, male"
+    synonyms:
+      - gender
+      - sex
+
+measures:
+  - name: Customer Count
+    expr: COUNT(DISTINCT source.customerID)
+    comment: "Number of distinct registered customers (300 in total; every customer has at least one transaction)"
+    synonyms:
+      - number of customers
+      - customer base
+      - total customers
+      - registered customers
