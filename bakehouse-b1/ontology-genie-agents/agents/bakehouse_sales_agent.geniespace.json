@@ -1,0 +1,143 @@
+{
+  "config": {
+    "sample_questions": [
+      {
+        "id": "08a22f769e3454beba09e9aead015b1e",
+        "question": [
+          "What is total revenue across all franchises?"
+        ]
+      },
+      {
+        "id": "2630da6613ec51c9b927fa69cf806909",
+        "question": [
+          "What share of suppliers are approved?"
+        ]
+      },
+      {
+        "id": "2960af72cb195305860713af46910827",
+        "question": [
+          "How many customers are from each continent?"
+        ]
+      },
+      {
+        "id": "60b977ac1aec53b68632356d3eda0608",
+        "question": [
+          "Which 5 franchises had the highest revenue?"
+        ]
+      },
+      {
+        "id": "a3fe61924da25ac3b95adbe79f133508",
+        "question": [
+          "What share of total revenue does each product contribute?"
+        ]
+      },
+      {
+        "id": "aad36af36efc5c2da4a7b8dab97a0a56",
+        "question": [
+          "What was revenue by product?"
+        ]
+      },
+      {
+        "id": "ad02292134325ef5865108a92d80f927",
+        "question": [
+          "What is the average order value by payment method?"
+        ]
+      },
+      {
+        "id": "c50142fcf8dd581da49bb018c02a0f8d",
+        "question": [
+          "How did weekly revenue trend over the period?"
+        ]
+      },
+      {
+        "id": "f15f447cc234541882e219820fd9c72a",
+        "question": [
+          "How many franchises are there by franchise size?"
+        ]
+      },
+      {
+        "id": "ff52e3f5d5e2562797fff31c35d51af9",
+        "question": [
+          "How many reviews did franchises in each country receive?"
+        ]
+      }
+    ]
+  },
+  "data_sources": {
+    "tables": [
+      {
+        "description": [
+          "Bakehouse customer reviews, one row per review (204 reviews across all 48 franchises). Counts reviews by franchise, franchise location and size. Reviews are text only: there is no rating or sentiment column, and sentiment scoring is out of scope. Reviews have no customer link and review_date holds load-batch timestamps (2024-05-20 to 2024-05-31), so review trends over time are not meaningful. Kept separate from transactions: joining both facts through franchise would multiply rows. The review text itself is not exposed."
+        ],
+        "identifier": "${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews"
+      },
+      {
+        "description": [
+          "Bakehouse customer base, one row per customer. Counts customers by home geography (country, continent, city) and gender. Customer geography answers 'customers from <place>' questions; for sales in a place use the franchise location in the transactions view. Customer names, email, phone, address and postal code are deliberately not exposed: aggregate customers, never list individuals."
+        ],
+        "identifier": "${target_catalog}.${target_schema}.mv_bakehouse_sales_customers"
+      },
+      {
+        "description": [
+          "Bakehouse franchise network, one row per franchise location (48 franchises), with the ingredient supplier that serves each one. Counts franchises by country, city, size and supplier. Franchise size order is S < M < L < XL < XXL. 21 of 48 franchises reference a supplier that is not in the supplier table; they are kept and labelled 'Unknown supplier'. For sales or reviews by franchise use the transactions or customer reviews views."
+        ],
+        "identifier": "${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises"
+      },
+      {
+        "description": [
+          "Bakehouse ingredient suppliers, one row per supplier (27 suppliers, one ingredient each). Counts suppliers by continent, size, ingredient and approval. Only suppliers with approved = 'Y' count as approved (on current data every supplier is approved). Which supplier serves which franchise is in the franchises view."
+        ],
+        "identifier": "${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers"
+      },
+      {
+        "description": [
+          "Bakehouse point-of-sale transactions, one row per transaction (one product line). Revenue, units, transaction counts, average order value and average unit price by date, product, payment method, franchise location and size, ingredient supplier and customer geography. \"Sales in <place>\" means the franchise location (Franchise Country / Franchise City); customer geography is used only for \"customers from <place>\". With no period given, all data is used: 2024-05-01 to 2024-05-17 (the last day is partial, data ends 11:48). Card numbers and customer names or contact details are deliberately not exposed. Costs, margins, staffing, inventory and ratings are not in the data."
+        ],
+        "identifier": "${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions"
+      }
+    ]
+  },
+  "instructions": {
+    "example_question_sqls": [
+      {
+        "id": "11ecea3df1f2545d9043f6ec95470c2d",
+        "question": [
+          "What share of total revenue does each product contribute?"
+        ],
+        "sql": [
+          "WITH by_product AS (",
+          "  SELECT `Product`, MEASURE(`Revenue`) AS revenue",
+          "  FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions",
+          "  GROUP BY `Product`",
+          ")",
+          "SELECT `Product`, revenue, revenue / SUM(revenue) OVER () AS revenue_share",
+          "FROM by_product",
+          "ORDER BY revenue DESC"
+        ]
+      },
+      {
+        "id": "a6008735be955c65901d0f1a12f90add",
+        "question": [
+          "Which 5 franchises had the highest revenue?"
+        ],
+        "sql": [
+          "SELECT `Franchise ID`, `Franchise Name`, `Franchise City`, `Franchise Country`, MEASURE(`Revenue`) AS revenue",
+          "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions",
+          "GROUP BY `Franchise ID`, `Franchise Name`, `Franchise City`, `Franchise Country`",
+          "ORDER BY revenue DESC",
+          "LIMIT 5"
+        ]
+      }
+    ],
+    "text_instructions": [
+      {
+        "content": [
+          "When a question gives no time period, use all available data and state the date range it covers.",
+          "If a question needs data these metric views do not hold (costs, margins, staffing, inventory, ratings, sentiment, forecasts), say the data is not available instead of estimating it."
+        ],
+        "id": "14e85a00e4f25f63988b983b8c948ee3"
+      }
+    ]
+  },
+  "version": 2
+}
