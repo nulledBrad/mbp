@@ -17,7 +17,7 @@ source: ${source_catalog}.${source_schema}.sales_customers
 dimensions:
   - name: Customer Country
     expr: source.country
-    comment: "Home country of the customer. Exact values: Australia, USA, Japan (customers use 'USA'; franchises use 'US'). Match values exactly, never with LIKE patterns. A country not in this list has 0 customers: answer with a query that returns 0, not a text refusal"
+    comment: "Home country of the customer. Exact values: Australia, USA, Japan (customers use 'USA'; franchises use 'US'). Match values exactly, never with LIKE patterns. A country not in this list has 0 customers: still filter Customer Country = '<country>' and return Customer Count (it returns 0); never SELECT a constant or answer in text"
     synonyms:
       - country
   - name: Customer Continent

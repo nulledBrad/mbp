@@ -42,7 +42,7 @@ dimensions:
       - store city
   - name: Franchise Country
     expr: source.country
-    comment: "Country of the franchise. Exact values: Japan, US, Australia, Canada, France, Germany, Italy, Netherlands, Sweden. The United States is stored as 'US'; match values exactly, never with LIKE patterns. A country not in this list has 0 franchises: answer with a query that returns 0, not a text refusal"
+    comment: "Country of the franchise. Exact values: Japan, US, Australia, Canada, France, Germany, Italy, Netherlands, Sweden. The United States is stored as 'US'; match values exactly, never with LIKE patterns. A country not in this list has 0 franchises: still filter Franchise Country = '<country>' and return the measure (it returns 0); never SELECT a constant or answer in text"
     synonyms:
       - country
       - store country
@@ -90,8 +90,9 @@ measures:
       - number of locations
   - name: Franchises With Known Supplier
     expr: COUNT(DISTINCT source.franchiseID) FILTER (WHERE suppliers.supplierID IS NOT NULL)
-    comment: "Number of franchises whose supplier is in the supplier table"
+    comment: "Number of franchises whose supplier is in the supplier table. For a breakdown by Supplier Continent or Supplier Name, filter Has Known Supplier = true: the 'Unknown supplier' group always has 0 here."
   - name: Supplier Coverage Rate
+    display_name: Supplier Coverage Share (0-1 fraction)
     expr: MEASURE(`Franchises With Known Supplier`) / MEASURE(`Franchise Count`)
     comment: "Share of franchises whose supplier is in the supplier table (27 of 48 overall). Shares are 0-1 fractions; the percentage format only changes the display. Never multiply by 100"
     synonyms:

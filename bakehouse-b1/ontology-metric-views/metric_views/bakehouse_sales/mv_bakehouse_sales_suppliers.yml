@@ -60,6 +60,7 @@ measures:
     synonyms:
       - approved suppliers
   - name: Approved Supplier Share
+    display_name: Approved Supplier Share (0-1 fraction)
     expr: MEASURE(`Approved Supplier Count`) / MEASURE(`Supplier Count`)
     comment: "Approved suppliers divided by all suppliers (1.0, shown as 100%, on current data). Shares are 0-1 fractions; the percentage format only changes the display. Never multiply by 100"
     synonyms:

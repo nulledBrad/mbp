@@ -61,5 +61,28 @@
       "correct": 116,
       "n": 137
     }
+  },
+  {
+    "changes": [
+      "franchises: Supplier Coverage Rate display_name '(0-1 fraction)' (a1), Franchises With Known Supplier breakdown comment (a2), Franchise Country zero-row comment reworded (a3)",
+      "customers: Customer Country zero-row comment reworded (a4)",
+      "customer_reviews: Franchise Country zero-row comment reworded (a5)",
+      "suppliers: Approved Supplier Share display_name '(0-1 fraction)' (a6)",
+      "agent: one text instruction, cross-view shares as 0-1 fractions (a7, exhaustion record for x-022)"
+    ],
+    "eval_run_id": "01f1ed0a34e41e6aa220da54481e7fca",
+    "holdout": {
+      "accuracy": 0.918918918918919,
+      "correct": 34,
+      "n": 37
+    },
+    "iteration": 3,
+    "label": "iteration_03",
+    "started_at": "2026-11-30T22:05:51Z",
+    "tuning": {
+      "accuracy": 0.8832116788321168,
+      "correct": 121,
+      "n": 137
+    }
   }
 ]

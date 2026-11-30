@@ -2849,7 +2849,8 @@
       {
         "content": [
           "When a question gives no time period, use all available data and state the date range it covers.",
-          "If a question needs data these metric views do not hold (costs, margins, staffing, inventory, ratings, sentiment, forecasts), say the data is not available instead of estimating it."
+          "If a question needs data these metric views do not hold (costs, margins, staffing, inventory, ratings, sentiment, forecasts), say the data is not available instead of estimating it.",
+          "A share or percentage computed in a query is returned as a 0-1 fraction; never multiply it by 100."
         ],
         "id": "14e85a00e4f25f63988b983b8c948ee3"
       }
