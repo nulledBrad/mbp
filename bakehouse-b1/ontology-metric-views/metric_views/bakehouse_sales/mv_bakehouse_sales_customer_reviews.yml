@@ -8,7 +8,8 @@ comment: >-
   sentiment column, and sentiment scoring is out of scope. Reviews have no customer link and
   review_date holds load-batch timestamps (2024-05-20 to 2024-05-31), so review trends over time
   are not meaningful. Kept separate from transactions: joining both facts through franchise would
-  multiply rows. The review text itself is not exposed.
+  multiply rows. The review text itself is not exposed. Shares are 0-1 fractions; the percentage
+  format only changes the display. Never multiply by 100.
 
 source: ${source_catalog}.${source_schema}.media_customer_reviews
 

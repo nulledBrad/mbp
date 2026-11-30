@@ -15,5 +15,28 @@
       "correct": 109,
       "n": 137
     }
+  },
+  {
+    "changes": [
+      "MV comments: 0-1 share rule on all 5 views and ratio measures (a1)",
+      "customers: Male/Female Customers + Shares measures (a2), Customer Country zero-row comment (a3)",
+      "franchises: Franchise Size grouping comment (a4), Supplier Continent keep-Unknown comment (a5, expression already COALESCE), Franchise Count comment (a6)",
+      "suppliers: Approved Supplier Count comment (a6)",
+      "transactions: Revenue per Franchise network comment (a7), Has Known Supplier dimension (a8), Revenue synonyms + comment (a9), Payment Method comment (a10)"
+    ],
+    "eval_run_id": "01f1ecf6403f168e972f2e4b7cb6c91f",
+    "holdout": {
+      "accuracy": 0.8378378378378378,
+      "correct": 31,
+      "n": 37
+    },
+    "iteration": 1,
+    "label": "iteration_01",
+    "started_at": "2026-11-30T19:43:00Z",
+    "tuning": {
+      "accuracy": 0.8540145985401459,
+      "correct": 117,
+      "n": 137
+    }
   }
 ]

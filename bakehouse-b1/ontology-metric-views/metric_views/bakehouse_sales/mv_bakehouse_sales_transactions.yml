@@ -11,6 +11,7 @@ comment: >-
   "customers from <place>". With no period given, all data is used: 2024-05-01 to 2024-05-17
   (the last day is partial, data ends 11:48). Card numbers and customer names or contact details
   are deliberately not exposed. Costs, margins, staffing, inventory and ratings are not in the data.
+  Shares are 0-1 fractions; the percentage format only changes the display. Never multiply by 100.
 
 source: ${source_catalog}.${source_schema}.sales_transactions
 
@@ -87,7 +88,7 @@ dimensions:
       - baked good
   - name: Payment Method
     expr: INITCAP(source.paymentMethod)
-    comment: "How the customer paid, capitalised for display. Values: Amex, Mastercard, Visa (stored lowercase in the source)"
+    comment: "How the customer paid, capitalised for display. Values: Amex, Mastercard, Visa (stored lowercase in the source). 'Revenue split by payment method' for a set of franchises means one row per payment method across the whole set, not per franchise"
     synonyms:
       - payment type
       - tender type
@@ -149,6 +150,11 @@ dimensions:
     comment: "Supplier approval flag: 'Y' = approved supplier, 'Unknown supplier' when the supplier is missing. Only 'Y' counts as approved"
     synonyms:
       - approved supplier
+  - name: Has Known Supplier
+    expr: franchises.suppliers.supplierID IS NOT NULL
+    comment: "True when the franchise's supplierID exists in the supplier table (same definition as in the franchises view). Use it to split sales between franchises with a known and an unknown supplier"
+    synonyms:
+      - known supplier
   - name: Customer City
     expr: customers.city
     comment: "Home city of the customer. Use only for 'customers from <city>'; sales locations use Franchise City"
@@ -165,9 +171,11 @@ dimensions:
 measures:
   - name: Revenue
     expr: SUM(source.totalPrice)
-    comment: "Total sales value: sum of totalPrice, which already equals quantity x unit price on every row (never recompute it). Currency is not stated in the data. All data: 66,471"
+    comment: "Total sales value: sum of totalPrice, which already equals quantity x unit price on every row (never recompute it). Currency is not stated in the data. All data: 66,471. Default answer for 'how much did X sell' or 'what did X sell': one Revenue figure, not a product breakdown"
     synonyms:
       - sales
+      - what they sold
+      - amount sold
       - total sales
       - turnover
       - gross sales
@@ -240,7 +248,7 @@ measures:
       - selling franchises
   - name: Revenue per Franchise
     expr: MEASURE(`Revenue`) / MEASURE(`Franchises With Sales`)
-    comment: "Revenue divided by the number of franchises with sales in the filtered period"
+    comment: "Revenue divided by the number of franchises with sales in the filtered period. For revenue per franchise across the whole network (all 48 franchises), divide Revenue by Franchise Count from the franchises view"
     synonyms:
       - sales per franchise
       - average franchise revenue

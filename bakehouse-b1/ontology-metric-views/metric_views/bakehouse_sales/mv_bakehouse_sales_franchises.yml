@@ -7,7 +7,8 @@ comment: >-
   supplier that serves each one. Counts franchises by country, city, size and supplier. Franchise
   size order is S < M < L < XL < XXL. 21 of 48 franchises reference a supplier that is not in the
   supplier table; they are kept and labelled 'Unknown supplier'. For sales or reviews by franchise
-  use the transactions or customer reviews views.
+  use the transactions or customer reviews views. Shares are 0-1 fractions; the percentage format
+  only changes the display. Never multiply by 100.
 
 source: ${source_catalog}.${source_schema}.sales_franchises
 
@@ -48,7 +49,7 @@ dimensions:
       - market
   - name: Franchise Size
     expr: source.size
-    comment: "Franchise size class. Ordinal order S < M < L < XL < XXL; sort by Franchise Size Rank, not alphabetically"
+    comment: "Franchise size class. Ordinal order S < M < L < XL < XXL; sort by Franchise Size Rank, not alphabetically. For a group of sizes (for example XL and XXL), return one combined value unless a breakdown is asked for"
     synonyms:
       - size
       - store size
@@ -72,7 +73,7 @@ dimensions:
       - ingredient
   - name: Supplier Continent
     expr: COALESCE(suppliers.continent, 'Unknown supplier')
-    comment: "Continent of the franchise's supplier ('Unknown supplier' when the supplier is missing)"
+    comment: "Continent of the franchise's supplier ('Unknown supplier' when the supplier is missing). Keep the 'Unknown supplier' group in breakdowns by supplier continent; never drop it"
   - name: Has Known Supplier
     expr: suppliers.supplierID IS NOT NULL
     comment: "True when the franchise's supplierID exists in the supplier table"
@@ -80,7 +81,7 @@ dimensions:
 measures:
   - name: Franchise Count
     expr: COUNT(DISTINCT source.franchiseID)
-    comment: "Number of distinct franchise locations (48 in total; by size S 10, M 10, L 9, XL 10, XXL 9)"
+    comment: "Number of distinct franchise locations (48 in total; by size S 10, M 10, L 9, XL 10, XXL 9). 'Franchises served by suppliers' counts every franchise of the supplier group, including 'Unknown supplier'"
     synonyms:
       - number of franchises
       - franchises
@@ -92,7 +93,7 @@ measures:
     comment: "Number of franchises whose supplier is in the supplier table"
   - name: Supplier Coverage Rate
     expr: MEASURE(`Franchises With Known Supplier`) / MEASURE(`Franchise Count`)
-    comment: "Share of franchises whose supplier is in the supplier table (27 of 48 overall)"
+    comment: "Share of franchises whose supplier is in the supplier table (27 of 48 overall). Shares are 0-1 fractions; the percentage format only changes the display. Never multiply by 100"
     format:
       type: percentage
       decimal_places:

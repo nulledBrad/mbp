@@ -8,14 +8,16 @@ comment: >-
   continent, city) and gender. Customer geography answers 'customers from <place>' questions; for
   sales in a place use the franchise location in the transactions view. Customer names, email,
   phone, address and postal code are deliberately not exposed: aggregate customers, never list
-  individuals.
+  individuals. Shares are 0-1 fractions; the percentage format only changes the display. Never
+  multiply by 100. For the share of male or female customers use Male Customer Share or Female
+  Customer Share without a gender filter.
 
 source: ${source_catalog}.${source_schema}.sales_customers
 
 dimensions:
   - name: Customer Country
     expr: source.country
-    comment: "Home country of the customer. Exact values: Australia, USA, Japan (customers use 'USA'; franchises use 'US'). Match values exactly, never with LIKE patterns"
+    comment: "Home country of the customer. Exact values: Australia, USA, Japan (customers use 'USA'; franchises use 'US'). Match values exactly, never with LIKE patterns. A country not in this list has 0 customers: answer with a query that returns 0, not a text refusal"
     synonyms:
       - country
   - name: Customer Continent
@@ -45,3 +47,37 @@ measures:
       - customer base
       - total customers
       - registered customers
+  - name: Male Customers
+    expr: COUNT(DISTINCT source.customerID) FILTER (WHERE source.gender = 'male')
+    comment: "Number of distinct customers with gender 'male'"
+    synonyms:
+      - male customers
+      - men
+  - name: Female Customers
+    expr: COUNT(DISTINCT source.customerID) FILTER (WHERE source.gender = 'female')
+    comment: "Number of distinct customers with gender 'female'"
+    synonyms:
+      - female customers
+      - women
+  - name: Male Customer Share
+    expr: MEASURE(`Male Customers`) / MEASURE(`Customer Count`)
+    comment: "Male customers divided by all customers in the slice, as a 0-1 fraction. Do not filter Customer Gender when using it (a gender filter makes the share 1). Shares are 0-1 fractions; the percentage format only changes the display. Never multiply by 100"
+    synonyms:
+      - share of male customers
+      - percent male
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1
+  - name: Female Customer Share
+    expr: MEASURE(`Female Customers`) / MEASURE(`Customer Count`)
+    comment: "Female customers divided by all customers in the slice, as a 0-1 fraction. Do not filter Customer Gender when using it (a gender filter makes the share 1). Shares are 0-1 fractions; the percentage format only changes the display. Never multiply by 100"
+    synonyms:
+      - share of female customers
+      - percent female
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1

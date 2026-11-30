@@ -6,7 +6,8 @@ comment: >-
   Bakehouse ingredient suppliers, one row per supplier (27 suppliers, one ingredient each). Counts
   suppliers by continent, size, ingredient and approval. Only suppliers with approved = 'Y' count as
   approved (on current data every supplier is approved). Which supplier serves which franchise is
-  in the franchises view.
+  in the franchises view. Shares are 0-1 fractions; the percentage format only changes the display.
+  Never multiply by 100.
 
 source: ${source_catalog}.${source_schema}.sales_suppliers
 
@@ -55,12 +56,12 @@ measures:
       - vendor count
   - name: Approved Supplier Count
     expr: COUNT(DISTINCT source.supplierID) FILTER (WHERE source.approved = 'Y')
-    comment: "Number of suppliers with approved = 'Y'"
+    comment: "Number of suppliers with approved = 'Y'. Report it next to Supplier Count; do not also filter Supplier Approved"
     synonyms:
       - approved suppliers
   - name: Approved Supplier Share
     expr: MEASURE(`Approved Supplier Count`) / MEASURE(`Supplier Count`)
-    comment: "Approved suppliers divided by all suppliers (100% on current data)"
+    comment: "Approved suppliers divided by all suppliers (1.0, shown as 100%, on current data). Shares are 0-1 fractions; the percentage format only changes the display. Never multiply by 100"
     format:
       type: percentage
       decimal_places:
