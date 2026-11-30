@@ -26,7 +26,7 @@ dimensions:
       - ingredient
   - name: Supplier Continent
     expr: source.continent
-    comment: "Values: Asia, Europe, South America, Africa, North America, Central America"
+    comment: "Values: Asia, Europe, South America, Africa, North America, Central America. The franchises view adds an 'Unknown supplier' continent with 0 suppliers; when combining both views report 0, not NULL"
     synonyms:
       - continent
       - sourcing region
@@ -62,6 +62,11 @@ measures:
   - name: Approved Supplier Share
     expr: MEASURE(`Approved Supplier Count`) / MEASURE(`Supplier Count`)
     comment: "Approved suppliers divided by all suppliers (1.0, shown as 100%, on current data). Shares are 0-1 fractions; the percentage format only changes the display. Never multiply by 100"
+    synonyms:
+      - percentage of suppliers approved
+      - share of suppliers approved
+      - approval rate
+      - approved share
     format:
       type: percentage
       decimal_places:

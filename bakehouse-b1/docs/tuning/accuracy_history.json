@@ -38,5 +38,28 @@
       "correct": 117,
       "n": 137
     }
+  },
+  {
+    "changes": [
+      "franchises: Supplier Coverage Rate synonyms (a1), Franchise Country zero-row comment (a2)",
+      "customer_reviews: Franchise Country zero-row comment (a3)",
+      "suppliers: Approved Supplier Share synonyms (a4), Supplier Continent 0-not-NULL comment (a5)",
+      "transactions: Revenue per Franchise display_name 'Revenue per Selling Franchise' (a6), Franchise Name listing comment (a7)",
+      "glossary: docs/semantics/share.md (a8, file only: no pages_domain_id)"
+    ],
+    "eval_run_id": "01f1ecfd6df4139397424aeb5c0301cc",
+    "holdout": {
+      "accuracy": 0.918918918918919,
+      "correct": 34,
+      "n": 37
+    },
+    "iteration": 2,
+    "label": "iteration_02",
+    "started_at": "2026-11-30T20:34:23Z",
+    "tuning": {
+      "accuracy": 0.8467153284671532,
+      "correct": 116,
+      "n": 137
+    }
   }
 ]

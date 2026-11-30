@@ -99,7 +99,7 @@ dimensions:
     comment: "Franchise identifier. Use it to count or rank franchises, because franchise names are not unique (46 names for 48 franchises)"
   - name: Franchise Name
     expr: franchises.name
-    comment: "Name of the franchise location where the sale happened. Not unique: group by Franchise ID as well when ranking franchises"
+    comment: "Name of the franchise location where the sale happened. Not unique: group by Franchise ID as well when ranking franchises. When listing franchises, return Franchise ID with the name; for 'the N lowest/highest' order by the measure and LIMIT N"
     synonyms:
       - franchise
       - store
@@ -247,6 +247,7 @@ measures:
       - active franchises
       - selling franchises
   - name: Revenue per Franchise
+    display_name: Revenue per Selling Franchise
     expr: MEASURE(`Revenue`) / MEASURE(`Franchises With Sales`)
     comment: "Revenue divided by the number of franchises with sales in the filtered period. For revenue per franchise across the whole network (all 48 franchises), divide Revenue by Franchise Count from the franchises view"
     synonyms:

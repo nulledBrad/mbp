@@ -46,7 +46,7 @@ dimensions:
       - city
   - name: Franchise Country
     expr: franchises.country
-    comment: "Country of the reviewed franchise. Exact values: Japan, US, Australia, Canada, France, Germany, Italy, Netherlands, Sweden ('US' for the United States; match exactly)"
+    comment: "Country of the reviewed franchise. Exact values: Japan, US, Australia, Canada, France, Germany, Italy, Netherlands, Sweden ('US' for the United States; match exactly). A country not in this list has 0 reviews: answer with a query that returns 0, not a text refusal"
     synonyms:
       - country
   - name: Franchise Size
