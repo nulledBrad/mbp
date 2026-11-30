@@ -1,4 +1,2720 @@
 {
+  "benchmarks": {
+    "questions": [
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Transaction Count`) AS transaction_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Customer City` = 'Smithfort'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "0091afc58f035012857d5c0fc8b244ca",
+        "question": [
+          "How many transactions were made by customers who live in Smithfort?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Transaction Week`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Transaction Week` IN (DATE'2024-05-06', DATE'2024-05-13') GROUP BY ALL ORDER BY `Transaction Week`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "03947aa2ca725c65820ef268d13fdca3",
+        "question": [
+          "Compare revenue for the weeks starting 2024-05-06 and 2024-05-13."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier Ingredient`, MEASURE(`Franchise Count`) AS franchise_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises\n",
+              "GROUP BY `Supplier Ingredient`\n",
+              "ORDER BY franchise_count DESC, `Supplier Ingredient`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "044388c7ac045e19824589164067bda4",
+        "question": [
+          "How many franchises are supplied with each ingredient?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Country`, `Franchise Size`, MEASURE(`Review Count`) AS review_count, MEASURE(`Reviews per Franchise`) AS reviews_per_franchise\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews\n",
+              "GROUP BY `Franchise Country`, `Franchise Size`, `Franchise Size Rank`\n",
+              "ORDER BY `Franchise Country`, `Franchise Size Rank`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "04985d6e137d5c7d88d2d1989252e887",
+        "question": [
+          "Show review count and reviews per franchise by country and franchise size."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Product`, MEASURE(`Units Sold`) AS units_sold FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY units_sold DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "04cbe2fabe3c5589a49a65a8858f6d65",
+        "question": [
+          "How many units of each product were sold?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Franchise City` = 'Tokyo'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "04d060d1ecb95a1d868b88f5e963c30c",
+        "question": [
+          "How much revenue did our stores in Tokyo generate?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Customer Count`) AS customer_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "WHERE `Customer Country` = 'Canada'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "051f531340205f248b056d5c97a39910",
+        "question": [
+          "How many customers are from Canada?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT `Franchise ID` AS franchise_id, `Has Known Supplier` AS has_known_supplier FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),\n",
+              "r AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL),\n",
+              "n AS (SELECT `Has Known Supplier` AS has_known_supplier, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL)\n",
+              "SELECT f.has_known_supplier, n.franchises, SUM(COALESCE(r.reviews, 0)) AS reviews, SUM(COALESCE(r.reviews, 0)) / n.franchises AS reviews_per_franchise\n",
+              "FROM f LEFT JOIN r ON f.franchise_id = r.franchise_id JOIN n ON f.has_known_supplier = n.has_known_supplier\n",
+              "GROUP BY f.has_known_supplier, n.franchises ORDER BY f.has_known_supplier"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "05812256db285cd598b1c5e31c0922c9",
+        "question": [
+          "Do franchises with a known supplier get more reviews per franchise than those whose supplier is missing?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH s AS (SELECT MEASURE(`Approved Supplier Share`) AS approved_supplier_share FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers),\n",
+              "t AS (SELECT MEASURE(`Revenue`) FILTER (WHERE `Supplier Approved` = 'Y') AS approved_revenue, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions)\n",
+              "SELECT s.approved_supplier_share, t.approved_revenue / t.revenue AS approved_revenue_share FROM s CROSS JOIN t"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "06796d1b328d5f8e999a01a30b533cb3",
+        "question": [
+          "What share of suppliers is approved, and what share of revenue flows through franchises with an approved supplier?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH c AS (SELECT `Customer Continent` AS continent, MEASURE(`Customer Count`) AS customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers GROUP BY ALL),\n",
+              "t AS (SELECT `Customer Continent` AS continent, MEASURE(`Active Customers`) AS active_customers, MEASURE(`Average Order Value`) AS average_order_value FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT c.continent, c.customers, t.active_customers / c.customers AS active_share, t.average_order_value FROM c JOIN t ON c.continent = t.continent ORDER BY c.continent"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "0738deb9520b51f09abda150f4d89a86",
+        "question": [
+          "For each customer home continent, what share of its registered customers were active, and what was their average order value?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Country`, MEASURE(`Reviews per Franchise`) AS reviews_per_franchise\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews\n",
+              "GROUP BY `Franchise Country`\n",
+              "ORDER BY reviews_per_franchise DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "08da2c53da4754919efc527c5102126d",
+        "question": [
+          "What is the average number of reviews per reviewed franchise in each country?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Country`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY revenue DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "09225f66666c54a8b82198c6f336b38f",
+        "question": [
+          "What is revenue by franchise country?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT `Franchise Country` AS country, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),\n",
+              "r AS (SELECT `Franchise Country` AS country, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)\n",
+              "SELECT f.country, f.franchises, COALESCE(r.reviews, 0) AS reviews, COALESCE(r.reviews, 0) / f.franchises AS reviews_per_location\n",
+              "FROM f LEFT JOIN r ON f.country = r.country ORDER BY reviews_per_location DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "0f7aa86fe6765d88b6848c0af622842b",
+        "question": [
+          "How many reviews per franchise location does each country have, using the full franchise list?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Average Unit Price`) AS average_unit_price FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Product` = 'Pearly Pies'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "109981dff06955edaed2ac5c212182e4",
+        "question": [
+          "What is the average selling price of Pearly Pies?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers WHERE `Supplier Continent` = 'Asia'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "11ab2ecbb1b65e6c8afce7ebe52947be",
+        "question": [
+          "How many of our suppliers are based in Asia?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Reviewed Franchises`) AS reviewed_franchises\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "133a2c20238a562c9aef01994d4003a5",
+        "question": [
+          "How many different franchises have received at least one review?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT `Franchise Country` AS country, MEASURE(`Franchises With Known Supplier`) AS known_supplier_franchises, MEASURE(`Supplier Coverage Rate`) AS supplier_coverage_rate FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),\n",
+              "t AS (SELECT `Franchise Country` AS country, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT f.country, f.known_supplier_franchises, f.supplier_coverage_rate, t.revenue\n",
+              "FROM f JOIN t ON f.country = t.country ORDER BY t.revenue DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "13e9af687ff5567f98f471506aaa3f52",
+        "question": [
+          "By franchise country, compare the share of franchises with a known supplier to the revenue those countries generated."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH c AS (SELECT `Customer Country` AS country, MEASURE(`Customer Count`) AS customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers GROUP BY ALL),\n",
+              "t AS (SELECT `Customer Country` AS country, MEASURE(`Active Customers`) AS active_customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT c.country, c.customers, COALESCE(t.active_customers, 0) AS active_customers, COALESCE(t.active_customers, 0) / c.customers AS purchasing_share\n",
+              "FROM c LEFT JOIN t ON c.country = t.country ORDER BY c.country"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "19c03cef03a75c6f80018e7a092525f7",
+        "question": [
+          "What share of registered customers in each home country actually made a purchase?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Review Count`) AS review_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "1b359cee843a5f17a37e9c00fd045b90",
+        "question": [
+          "How many customer reviews do we have in total?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH s AS (SELECT `Supplier Name` AS supplier, `Supplier Size` AS supplier_size, `Supplier Size Rank` AS size_rank, MEASURE(`Supplier Count`) AS suppliers, MEASURE(`Approved Supplier Count`) AS approved FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL),\n",
+              "f AS (SELECT `Supplier Name` AS supplier, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL)\n",
+              "SELECT s.supplier_size, s.size_rank, SUM(s.suppliers) AS suppliers, SUM(s.approved) AS approved_suppliers, SUM(COALESCE(f.franchises, 0)) AS franchises\n",
+              "FROM s LEFT JOIN f ON s.supplier = f.supplier GROUP BY s.supplier_size, s.size_rank ORDER BY s.size_rank"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "1c9070a1d0cb5536b90e94bb35c8df32",
+        "question": [
+          "For suppliers by size class, how many suppliers are approved and how many franchises do they serve?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Country`, MEASURE(`Franchises With Known Supplier`) AS franchises_with_known_supplier, MEASURE(`Franchise Count`) AS franchise_count, MEASURE(`Supplier Coverage Rate`) AS supplier_coverage_rate\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises\n",
+              "GROUP BY `Franchise Country`\n",
+              "ORDER BY franchise_count DESC, `Franchise Country`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "1d128a4ce9b05c518c23f7823a616842",
+        "question": [
+          "What is the supplier coverage rate in each country?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Customer Country` = 'Japan'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "1d193e121aae5fdabbd36bc56f93457e",
+        "question": [
+          "How much did customers from Japan spend?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH s AS (SELECT `Supplier Name` AS supplier, `Supplier Size` AS supplier_size, `Supplier Size Rank` AS size_rank FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL),\n",
+              "t AS (SELECT `Supplier Name` AS supplier, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT s.supplier_size, s.size_rank, SUM(t.revenue) AS revenue\n",
+              "FROM t JOIN s ON t.supplier = s.supplier GROUP BY s.supplier_size, s.size_rank ORDER BY s.size_rank"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "1dcccbc9aebc5dc89d027fa4657da923",
+        "question": [
+          "How much revenue came from franchises supplied by small, medium, large and bigger suppliers?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH top AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL ORDER BY reviews DESC, franchise_id LIMIT 1)\n",
+              "SELECT `Transaction Week` AS week, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions\n",
+              "WHERE `Franchise ID` IN (SELECT franchise_id FROM top) GROUP BY ALL ORDER BY week"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "1ffce204c7225eeb933a02ff59138bd2",
+        "question": [
+          "Show weekly revenue for the franchise with the most reviews."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Customer Count`) AS customer_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "WHERE `Customer Country` IN ('Japan', 'Australia')"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "2148c4d736f25015b93deb7d3dc6c40d",
+        "question": [
+          "How many customers live in Japan or Australia combined?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH by_continent AS (\n",
+              "  SELECT `Customer Continent`, MEASURE(`Customer Count`) AS customer_count\n",
+              "  FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "  GROUP BY `Customer Continent`\n",
+              ")\n",
+              "SELECT SUM(CASE WHEN `Customer Continent` = 'Oceania' THEN customer_count ELSE 0 END) / SUM(customer_count) AS oceania_share\n",
+              "FROM by_continent"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "22927cbedd2d50e7b27d988ad9673eb7",
+        "question": [
+          "What share of the customer base lives in Oceania?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Transaction Date`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY `Transaction Date`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "24864b0c0fb65cbea03f3c1f35f24243",
+        "question": [
+          "Show revenue for each day in the data."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise ID`, `Franchise Name`, MEASURE(`Franchise Count`) AS franchise_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises\n",
+              "WHERE `Supplier Name` = 'Cacao Wonders'\n",
+              "GROUP BY `Franchise ID`, `Franchise Name`\n",
+              "ORDER BY `Franchise ID`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "25f74e4f243a539d9a143758e8c3a19a",
+        "question": [
+          "Which franchises are supplied by Cacao Wonders? Give their IDs and names."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier Ingredient`, MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL ORDER BY `Supplier Ingredient`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "2618896a6ccb56488794ea23f81d35a4",
+        "question": [
+          "How many stores get each ingredient from their supplier?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT s.approved_suppliers, t.approved_revenue\n",
+              "FROM (SELECT MEASURE(`Approved Supplier Count`) AS approved_suppliers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers) s\n",
+              "CROSS JOIN (SELECT MEASURE(`Revenue`) AS approved_revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Supplier Approved` = 'Y') t"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "272d1ac5a76d55cf812029a1fba38525",
+        "question": [
+          "How many vendors are approved, and how much in sales came through stores whose vendor is approved?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier Name`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY revenue DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "2be63900fdeb5200b91f069bbb13ebfb",
+        "question": [
+          "How much revenue is attributed to each supplier, including franchises with an unknown supplier?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier Continent`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY revenue DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "2c5971d862045d0e9402f35a8c6cd1c9",
+        "question": [
+          "How does revenue split by the continent of the franchise supplier?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH by_gender AS (\n",
+              "  SELECT `Customer Gender`, MEASURE(`Customer Count`) AS customer_count\n",
+              "  FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "  GROUP BY `Customer Gender`\n",
+              ")\n",
+              "SELECT 100.0 * SUM(CASE WHEN `Customer Gender` = 'male' THEN customer_count ELSE 0 END) / SUM(customer_count) AS male_pct\n",
+              "FROM by_gender"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "2d323edda14b5388b1ed4566b74b22aa",
+        "question": [
+          "What percentage of our customers are male?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Customer Count`) AS customer_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "WHERE `Customer Gender` IS NULL"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "2dfe613439ff553c8547d05edc0b0faf",
+        "question": [
+          "How many customers have no gender recorded?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Franchises With Known Supplier`) AS franchises_with_known_supplier\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "2f50aff15d385e25b287fd8930ba93be",
+        "question": [
+          "How many franchises are served by a supplier that is on our supplier list?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Name`, MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL HAVING franchise_count > 1 ORDER BY `Franchise Name`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "2f7930fe1c7c544a8a4d474765a6684c",
+        "question": [
+          "Which franchise names are used by more than one location, and how many locations share each?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Customer Continent`, `Customer Gender`, MEASURE(`Customer Count`) AS customer_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "GROUP BY `Customer Continent`, `Customer Gender`\n",
+              "ORDER BY `Customer Continent`, `Customer Gender`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "305265d084c95f3ab8f675436f696b7b",
+        "question": [
+          "Rank continents by number of customers and show the female and male counts in each."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise ID`, `Franchise Name` FROM (SELECT `Franchise ID`, `Franchise Name`, MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises WHERE `Franchise City` = 'Seattle' GROUP BY ALL) ORDER BY `Franchise ID`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "30992d09f4215943b155a0d3616187fb",
+        "question": [
+          "Which franchises (ID and name) are in Seattle?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT `Franchise City` AS city, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),\n",
+              "r AS (SELECT `Franchise City` AS city, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)\n",
+              "SELECT f.city, f.franchises, COALESCE(r.reviews, 0) / f.franchises AS reviews_per_location FROM f LEFT JOIN r ON f.city = r.city ORDER BY reviews_per_location DESC, f.city"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "378750a8947554aa958a0dcc71d7e5d0",
+        "question": [
+          "By franchise city, how many franchise locations are there and how many reviews per location?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH rev AS (SELECT `Franchise Country` AS country, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL),\n",
+              "rv AS (SELECT `Franchise Country` AS country, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)\n",
+              "SELECT rev.country, rev.revenue, rv.reviews, rev.revenue / rv.reviews AS revenue_per_review\n",
+              "FROM rev JOIN rv ON rev.country = rv.country ORDER BY revenue_per_review DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "3804260eca7559458edf334dbd819aa6",
+        "question": [
+          "For each franchise country, how much revenue was earned per customer review?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Review Count`) AS review_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews\n",
+              "WHERE `Review Date` = DATE'2024-05-25'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "3a8f364801215916bbc606166220ad42",
+        "question": [
+          "How many reviews were recorded on May 25, 2024?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Payment Method`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY revenue DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "3d6b9ef5f7b25278a9943d91c92175f5",
+        "question": [
+          "How much revenue did each payment method bring in?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Country`, MEASURE(`Review Count`) AS review_count, MEASURE(`Reviewed Franchises`) AS reviewed_franchises\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews\n",
+              "GROUP BY `Franchise Country`\n",
+              "ORDER BY review_count DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "3f143b6f1c0152e2b75725834de83ff4",
+        "question": [
+          "For each country, how many reviews were written and how many of its locations were reviewed?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Country`, MEASURE(`Supplier Coverage Rate`) AS supplier_coverage_rate FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL ORDER BY `Franchise Country`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "414e7cb9bfff57fc9f5fe9d05d448a51",
+        "question": [
+          "What is the supplier coverage rate of franchises in each country?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise ID`, `Franchise Name`, MEASURE(`Review Count`) AS review_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews\n",
+              "GROUP BY `Franchise ID`, `Franchise Name`\n",
+              "ORDER BY review_count DESC, `Franchise ID`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "42012bf5aec55e07bf1ca8a920ca1245",
+        "question": [
+          "Rank our outlets by how much customer feedback each one has received."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH t AS (SELECT `Franchise ID` AS franchise_id FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL),\n",
+              "r AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Reviewed Franchises`) AS reviewed FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)\n",
+              "SELECT COUNT(*) AS franchises_with_sales_but_no_reviews FROM t LEFT JOIN r ON t.franchise_id = r.franchise_id WHERE r.franchise_id IS NULL"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "4228035b08895f33ad8eda38b43932ae",
+        "question": [
+          "How many franchises have sales but no customer reviews at all?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH rev AS (SELECT `Franchise ID` AS franchise_id, `Franchise Name` AS franchise_name, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL),\n",
+              "rv AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)\n",
+              "SELECT rev.franchise_id, rev.franchise_name, rev.revenue, COALESCE(rv.reviews, 0) AS reviews\n",
+              "FROM rev LEFT JOIN rv ON rev.franchise_id = rv.franchise_id ORDER BY rev.revenue DESC LIMIT 10"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "431f7ea1c5b15594aaf1c43c1c84985d",
+        "question": [
+          "Show the 10 highest-grossing franchises together with how many reviews each one received."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise ID`, `Franchise Name`, MEASURE(`Transaction Count`) AS transaction_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY transaction_count DESC LIMIT 3"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "44984042940c5f73b0c9bf9eebfe66db",
+        "question": [
+          "Which 3 franchises handled the most transactions?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH t AS (SELECT `Franchise Country` AS country, MEASURE(`Units per Transaction`) AS units_per_transaction FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL),\n",
+              "r AS (SELECT `Franchise Country` AS country, MEASURE(`Reviews per Franchise`) AS reviews_per_franchise FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)\n",
+              "SELECT t.country, t.units_per_transaction, r.reviews_per_franchise FROM t JOIN r ON t.country = r.country ORDER BY t.country"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "466ef82b30355505bc5661b38294a36c",
+        "question": [
+          "By franchise country, show items per order and reviews per franchise side by side."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT f.supplier_coverage_rate, t.known_revenue / t.revenue AS known_supplier_revenue_share\n",
+              "FROM (SELECT MEASURE(`Supplier Coverage Rate`) AS supplier_coverage_rate FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises) f\n",
+              "CROSS JOIN (SELECT MEASURE(`Revenue`) FILTER (WHERE `Supplier Name` <> 'Unknown supplier') AS known_revenue, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions) t"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "469c2dfb3d8f512eb5c18c4a95d6ad8f",
+        "question": [
+          "What share of franchises has a known supplier, and what share of revenue comes from those franchises?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Size`, MEASURE(`Review Count`) AS review_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews\n",
+              "GROUP BY `Franchise Size`, `Franchise Size Rank`\n",
+              "ORDER BY `Franchise Size Rank`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "46ff67eaa4db5c3d954933a2f1b745ab",
+        "question": [
+          "Break down review volume by franchise size, from the smallest size class to the largest."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier Approved`, MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "4a5f6ea48e615d2fb803eccfb0d7ea2e",
+        "question": [
+          "How are suppliers split by approval status?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier City`, MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL ORDER BY `Supplier City`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "4ab8de4d76bf5140b06f50f94a396c95",
+        "question": [
+          "Which cities are our suppliers located in, and how many suppliers are in each?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Customer City`, MEASURE(`Customer Count`) AS customer_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "GROUP BY `Customer City`\n",
+              "ORDER BY customer_count DESC, `Customer City`\n",
+              "LIMIT 3"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "4d506484e20c53f38b4643f08d6a8e73",
+        "question": [
+          "Which three customer home cities have the most customers?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH s AS (SELECT `Supplier Approved` AS approved, MEASURE(`Supplier Count`) AS suppliers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL),\n",
+              "t AS (SELECT `Supplier Approved` AS approved, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT COALESCE(s.approved, t.approved) AS approved, COALESCE(s.suppliers, 0) AS suppliers, COALESCE(t.revenue, 0) AS revenue\n",
+              "FROM s FULL OUTER JOIN t ON s.approved = t.approved ORDER BY approved"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "4e7af3817b2a5e5f8dd0ebba4da8c430",
+        "question": [
+          "Approved versus not approved: how many suppliers fall in each group and how much revenue did their franchises generate?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Country`, MEASURE(`Franchise Count`) AS franchise_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises\n",
+              "GROUP BY `Franchise Country`\n",
+              "ORDER BY franchise_count DESC, `Franchise Country`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "516443b9f084522eaff4b923a9593032",
+        "question": [
+          "How many franchises does each country have?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "51bdaa7eeee1557ba86dc3d7717a8b54",
+        "question": [
+          "How many bakery locations does the franchise network have in total?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier Name`, MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL ORDER BY franchise_count DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "5275a6b5a14a5ec08325d579ec93a99a",
+        "question": [
+          "How many outlets does each vendor serve?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH s AS (SELECT `Supplier ID` AS supplier_id, `Supplier Name` AS supplier FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL),\n",
+              "t AS (SELECT `Supplier Name` AS supplier, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT s.supplier_id, s.supplier, COALESCE(t.revenue, 0) AS revenue\n",
+              "FROM s LEFT JOIN t ON s.supplier = t.supplier ORDER BY revenue DESC, s.supplier_id"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "56949f547e54530ca8d87ccaa921a329",
+        "question": [
+          "List every supplier by ID with the revenue of the franchises it supplies, including suppliers with no sales."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Reviews per Franchise`) AS reviews_per_franchise\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "57764ebf81c257088b6fcc6a5ddef13b",
+        "question": [
+          "On average, how many reviews does each reviewed franchise get?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Size`, `Franchise Size Rank`, MEASURE(`Revenue per Franchise`) AS revenue_per_franchise FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY `Franchise Size Rank`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "57d09c430d6654688870271c3ee48348",
+        "question": [
+          "What are sales per store for each franchise size?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT f.franchises, t.revenue, r.reviews\n",
+              "FROM (SELECT MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises WHERE `Franchise Size` = 'XL') f\n",
+              "CROSS JOIN (SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Franchise Size` = 'XL') t\n",
+              "CROSS JOIN (SELECT MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews WHERE `Franchise Size` = 'XL') r"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "57f98fcc3bf65e649cdc8022c48f21fa",
+        "question": [
+          "For XL franchises, how many are there, what did they sell and how many reviews do they have?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH by_city AS (\n",
+              "  SELECT `Customer City`, MEASURE(`Customer Count`) AS customer_count\n",
+              "  FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "  GROUP BY `Customer City`\n",
+              ")\n",
+              "SELECT COUNT(*) AS customer_cities, COUNT_IF(customer_count > 1) AS cities_with_multiple_customers\n",
+              "FROM by_city"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "5b0a5776d7325f6aa3d16ba984b389d3",
+        "question": [
+          "In how many different home cities do our customers live, and how many of those cities have more than one customer?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT `Franchise Size` AS size, `Franchise Size Rank` AS size_rank, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),\n",
+              "t AS (SELECT `Franchise Size` AS size, MEASURE(`Average Order Value`) AS average_order_value FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT f.size, f.franchises, t.average_order_value FROM f LEFT JOIN t ON f.size = t.size ORDER BY f.size_rank"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "63b79665a4ec5eb99aea7252031d99ee",
+        "question": [
+          "For each franchise size, what is the average order value and how many franchises of that size exist?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises WHERE `Franchise Country` = 'Japan'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "6558ee496f5254c2bd6cf7286bf39a2a",
+        "question": [
+          "How many franchises do we have in Japan?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Active Customers`) AS active_customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "6c29c0843dcb596e8ca0fcaf7c6c766e",
+        "question": [
+          "How many unique buyers did we have?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Size`, `Franchise Size Rank`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY `Franchise Size Rank`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "6c29dd33031c529dbe4d80c0ba2551c7",
+        "question": [
+          "Show revenue by franchise size, smallest size first."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Supplier Approved` = 'Y'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "6e1cd5d97e575eeb97c4d2747c53ad16",
+        "question": [
+          "How much revenue came from franchises served by an approved supplier?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Customer Country`, MEASURE(`Customer Count`) AS customer_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "GROUP BY `Customer Country`\n",
+              "ORDER BY customer_count DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "6e5d7e46254b5a7f8418e6abd9cc8f85",
+        "question": [
+          "How many customers live in each country?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Reviewed Franchises`) AS reviewed_franchises\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews\n",
+              "WHERE `Franchise City` = 'Tokyo'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "7013380547085c7baea4fba1e0f6b5e5",
+        "question": [
+          "How many shops in Tokyo have been reviewed by customers?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT `Supplier Ingredient` AS ingredient, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),\n",
+              "t AS (SELECT `Supplier Ingredient` AS ingredient, MEASURE(`Average Unit Price`) AS average_unit_price FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT f.ingredient, f.franchises, t.average_unit_price FROM f LEFT JOIN t ON f.ingredient = t.ingredient ORDER BY t.average_unit_price DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "725da647edfa5a19ab16232a5ddcd62c",
+        "question": [
+          "For each ingredient, what is the average unit price and how many franchises use that ingredient's supplier?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises),\n",
+              "t AS (SELECT `Transaction Week` AS week, MEASURE(`Revenue`) AS revenue, MEASURE(`Franchises With Sales`) AS selling_franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT t.week, t.selling_franchises, f.franchises, t.revenue / f.franchises AS revenue_per_franchise FROM t CROSS JOIN f ORDER BY t.week"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "726cbeb5bd7e5361a7dd70c7403aa046",
+        "question": [
+          "Week by week, what was the revenue per franchise in the network, and how many franchises were selling?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Day of Week`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY revenue DESC LIMIT 1"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "7435d917c7535665863d532d1720e0de",
+        "question": [
+          "Which day of the week brings in the most revenue?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier Name`, MEASURE(`Franchise Count`) AS franchise_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises\n",
+              "GROUP BY `Supplier Name`\n",
+              "ORDER BY franchise_count DESC, `Supplier Name`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "74cd348e2fd45232b42cf8af2ae9f9ff",
+        "question": [
+          "How many outlets does each vendor serve?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Day of Week`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY revenue DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "750b62a4fc305c8eadfc7552a5075537",
+        "question": [
+          "What was turnover on each weekday?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise City`, MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL ORDER BY franchise_count DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "7669e9bd4f865846bc6ecc91e43b815d",
+        "question": [
+          "How many franchises does each city have?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier Continent`, MEASURE(`Franchises With Known Supplier`) AS franchises_with_known_supplier FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises WHERE `Has Known Supplier` GROUP BY ALL ORDER BY `Supplier Continent`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "77af0584431a5ed991ff55e28692a581",
+        "question": [
+          "How many franchises with a known supplier are served from each supplier continent?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH r AS (SELECT `Franchise ID` AS franchise_id, `Franchise Name` AS franchise_name, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL),\n",
+              "t AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT r.franchise_id, r.franchise_name, t.revenue, r.reviews, t.revenue / r.reviews AS revenue_per_review\n",
+              "FROM r JOIN t ON r.franchise_id = t.franchise_id WHERE r.reviews >= 3 ORDER BY revenue_per_review DESC LIMIT 10"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "794f7975806a5995928b500a7b8fd972",
+        "question": [
+          "Which franchise names earn the most revenue per review? Show the top 10 with at least 3 reviews."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH s AS (SELECT `Supplier Continent` AS continent, MEASURE(`Supplier Count`) AS suppliers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL),\n",
+              "f AS (SELECT `Supplier Continent` AS continent, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL)\n",
+              "SELECT COALESCE(s.continent, f.continent) AS continent, COALESCE(s.suppliers, 0) AS suppliers, COALESCE(f.franchises, 0) AS franchises\n",
+              "FROM s FULL OUTER JOIN f ON s.continent = f.continent ORDER BY franchises DESC, continent"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "7be5faff84635cb9affe5b6658e1e3e6",
+        "question": [
+          "For each supplier continent, how many suppliers are there and how many franchises do they serve?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Country`, MEASURE(`Franchise Count`) AS franchise_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises\n",
+              "GROUP BY `Franchise Country`\n",
+              "ORDER BY franchise_count DESC, `Franchise Country`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "7c8bad2d3c7758528d3a32f3deb174f5",
+        "question": [
+          "What is the store count in each market?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Average Order Value`) AS average_order_value FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Transaction Date` = DATE'2024-06-01'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "7ebbee6c91865ba18677b77384b4a2e0",
+        "question": [
+          "What was the average order value on 2024-06-01?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Transaction Month` = DATE'2024-05-01'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "7f173bf3a1ed515e8acef9c6ba0b4aba",
+        "question": [
+          "What were total sales in May 2024?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise City`, MEASURE(`Franchise Count`) AS franchise_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises\n",
+              "GROUP BY `Franchise City`\n",
+              "HAVING MEASURE(`Franchise Count`) > 1\n",
+              "ORDER BY franchise_count DESC, `Franchise City`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "81387a9d4b715d17996edab5c50a8ccb",
+        "question": [
+          "Which cities have more than one franchise?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Franchise Count`) AS franchise_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises\n",
+              "WHERE `Franchise Country` = 'Japan'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8142ad66b05951b1940c68f48cbef1d8",
+        "question": [
+          "How many franchises are located in Japan?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises),\n",
+              "t AS (SELECT `Transaction Month` AS month, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT t.month, t.revenue, f.franchises, t.revenue / f.franchises AS revenue_per_franchise FROM t CROSS JOIN f ORDER BY t.month"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "81ae15687bf657c8b8ec95cd56243125",
+        "question": [
+          "What was monthly revenue per franchise across the whole network?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Payment Method` = 'Visa'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "830b8ed7081e5483838934259fcdba5e",
+        "question": [
+          "How much revenue came from Visa payments?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT f.franchises - t.franchises_with_sales AS franchises_without_sales\n",
+              "FROM (SELECT MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises) f CROSS JOIN (SELECT MEASURE(`Franchises With Sales`) AS franchises_with_sales FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions) t"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "850d9f64e93c58799ebe66e4ec7b90fa",
+        "question": [
+          "How many franchises in the network have never made a sale?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Name`, MEASURE(`Franchise Count`) AS franchise_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises\n",
+              "GROUP BY `Franchise Name`\n",
+              "HAVING MEASURE(`Franchise Count`) > 1\n",
+              "ORDER BY franchise_count DESC, `Franchise Name`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "89a1a45cdb775898af6a25a3bc97adae",
+        "question": [
+          "Are any franchise names used by more than one location? Show those names with their location counts."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Review Count`) AS review_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews\n",
+              "WHERE `Review Date` BETWEEN DATE'2024-05-25' AND DATE'2024-05-31'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8a00e63441ba5734896731391a8feea3",
+        "question": [
+          "How many reviews came in during the last week of May 2024 (May 25 to May 31)?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT c.customers, t.revenue\n",
+              "FROM (SELECT MEASURE(`Customer Count`) AS customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers WHERE `Customer Country` = 'USA') c\n",
+              "CROSS JOIN (SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Customer Country` = 'USA') t"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8afac8d3bbc154ccaa00625245f97df3",
+        "question": [
+          "For customers from the USA, how many are registered and how much did they spend in total?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Franchises With Known Supplier`) AS franchises_with_known_supplier FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8b233888c76454ed85bacb2f45bb93ec",
+        "question": [
+          "How many franchises have a supplier we can identify?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH top AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL ORDER BY reviews DESC, franchise_id LIMIT 3)\n",
+              "SELECT CASE WHEN HOUR(`Transaction Time`) < 12 THEN 'before noon' ELSE 'noon onward' END AS part_of_day, MEASURE(`Revenue`) AS revenue\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Franchise ID` IN (SELECT franchise_id FROM top) GROUP BY ALL ORDER BY part_of_day"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8b4dd7d7274d5cbabc0e968d8a956cd8",
+        "question": [
+          "How much revenue did the 3 most-reviewed franchises take before noon versus from noon onward?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Transaction Count`) AS transaction_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8cd94d232d425aad8973f3b1ab815f77",
+        "question": [
+          "How many sales transactions were recorded in total?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH t AS (SELECT `Franchise City` AS city, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL),\n",
+              "r AS (SELECT `Franchise City` AS city, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)\n",
+              "SELECT t.city, t.revenue, COALESCE(r.reviews, 0) AS reviews FROM t LEFT JOIN r ON t.city = r.city ORDER BY t.revenue DESC LIMIT 10"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8d398662ef3659e9bfa1cf826e515afe",
+        "question": [
+          "Which 10 franchise cities had the most revenue, and how many reviews did their franchises get?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier Continent`, MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL ORDER BY supplier_count DESC, `Supplier Continent`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8f0e7bb7c9295a43bbdf8fa60be4f7a9",
+        "question": [
+          "How many suppliers are there on each continent?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Franchise Country` = 'US'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8fe54ee0af2d519c91290e69e3c407c9",
+        "question": [
+          "What were sales at our United States franchises?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT `Franchise Country` AS country, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),\n",
+              "t AS (SELECT `Franchise Country` AS country, MEASURE(`Units Sold`) AS units FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT f.country, t.units, f.franchises, t.units / f.franchises AS units_per_franchise FROM f JOIN t ON f.country = t.country ORDER BY units_per_franchise DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "9081ce4fbaea52c3b2084ebedc376564",
+        "question": [
+          "How many units were sold per franchise in each country, dividing by all franchises there?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH c AS (SELECT `Customer Continent` AS continent, MEASURE(`Customer Count`) AS customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers GROUP BY ALL),\n",
+              "t AS (SELECT `Customer Continent` AS continent, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT c.continent, c.customers, t.revenue, t.revenue / c.customers AS revenue_per_customer\n",
+              "FROM c JOIN t ON c.continent = t.continent ORDER BY revenue_per_customer DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "90a6db470af658d1a8af38242d80647d",
+        "question": [
+          "For each customer continent, how much did customers spend on average per registered customer?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier ID`, `Supplier Name` FROM (SELECT `Supplier ID`, `Supplier Name`, MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers WHERE `Supplier Continent` = 'Africa' GROUP BY ALL) ORDER BY `Supplier ID`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "9232848a865255ac84a675117d0171f9",
+        "question": [
+          "List the ID and name of every supplier based in Africa."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH c AS (SELECT MEASURE(`Customer Count`) AS customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers),\n",
+              "t AS (SELECT `Franchise Country` AS country, MEASURE(`Active Customers`) AS active_customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT t.country, t.active_customers, t.active_customers / c.customers AS share_of_customers FROM t CROSS JOIN c ORDER BY share_of_customers DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "941e4bc768065ca694c894c9b33d5c1a",
+        "question": [
+          "What share of all registered customers made a purchase at a franchise in each country?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier Name` FROM (SELECT `Supplier Name`, MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers WHERE `Supplier Ingredient` = 'cinnamon' GROUP BY ALL)"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "94cfe4890760549ab235a9a83d9fd97e",
+        "question": [
+          "Which vendor provides our cinnamon?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Country`, MEASURE(`Revenue per Franchise`) AS revenue_per_franchise FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY revenue_per_franchise DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "95ce521f517e5c8dbfd78ca9fe131b58",
+        "question": [
+          "What is revenue per franchise in each country?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Franchise Count`) AS franchise_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises\n",
+              "WHERE `Franchise Country` = 'US'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "976ea76cebb952838d58990d145dabe0",
+        "question": [
+          "How many stores do we operate in the United States?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Supplier Name` = 'Unknown supplier'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "977665b1ed3051e6b02d4b2fbf40a445",
+        "question": [
+          "How much revenue comes from franchises whose supplier is not in the supplier table?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT f.franchises, t.revenue, r.reviews\n",
+              "FROM (SELECT MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises WHERE `Franchise Country` = 'Japan') f\n",
+              "CROSS JOIN (SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Franchise Country` = 'Japan') t\n",
+              "CROSS JOIN (SELECT MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews WHERE `Franchise Country` = 'Japan') r"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "997c55e778c15a158fa3571def25bd9b",
+        "question": [
+          "For Japan, give the number of franchises, their total revenue and the number of reviews they received."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Supplier Coverage Rate`) AS supplier_coverage_rate\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises\n",
+              "WHERE `Franchise Size` IN ('XL', 'XXL')"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "9c298fb54ff25bc4a1d99aded3524f3f",
+        "question": [
+          "What is the supplier coverage rate for our XL and XXL franchises?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Supplier Coverage Rate`) AS supplier_coverage_rate\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "9c81e12ca6f154e5be42cd3458b70d80",
+        "question": [
+          "What percentage of franchises have a known supplier?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier Size`, `Supplier Size Rank`, MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL ORDER BY `Supplier Size Rank`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "9d0b428dbe265a1da1eef5443cfc0ff7",
+        "question": [
+          "How many suppliers are in each size class, from smallest to largest?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH c AS (SELECT `Customer City` AS city, MEASURE(`Customer Count`) AS customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers GROUP BY ALL),\n",
+              "t AS (SELECT `Customer City` AS city, MEASURE(`Active Customers`) AS active_customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT c.city, c.customers, COALESCE(t.active_customers, 0) AS active_customers FROM c LEFT JOIN t ON c.city = t.city\n",
+              "ORDER BY c.customers DESC, c.city LIMIT 10"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "9d19eb5482b95489a993ea63bd25d2e4",
+        "question": [
+          "In the 10 customer home cities with the most registered customers, how many of those customers bought something?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT `Franchise ID` AS franchise_id, `Has Known Supplier` AS has_known_supplier FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),\n",
+              "t AS (SELECT `Franchise ID` AS franchise_id, `Product` AS product, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT t.product, f.has_known_supplier, SUM(t.revenue) AS revenue FROM t JOIN f ON t.franchise_id = f.franchise_id\n",
+              "GROUP BY t.product, f.has_known_supplier ORDER BY t.product, f.has_known_supplier"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "9de6b2f4690956bf8fe1670ae01a69de",
+        "question": [
+          "Compare product revenue at franchises with a known supplier against franchises whose supplier is missing from the supplier list."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Approved Supplier Count`) AS approved_supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "9ed5e1411495502d956bcfb8b8eff863",
+        "question": [
+          "How many approved suppliers do we have?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT `Supplier Name` AS supplier, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),\n",
+              "t AS (SELECT `Supplier Name` AS supplier, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT f.supplier, f.franchises, t.revenue, t.revenue / f.franchises AS revenue_per_franchise FROM f LEFT JOIN t ON f.supplier = t.supplier ORDER BY t.revenue DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "9fa60f1eb9e45c46b9dac2ebbc2210df",
+        "question": [
+          "How many franchises does each supplier serve, and what is that supplier's revenue per franchise?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH c AS (SELECT MEASURE(`Customer Count`) AS customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers),\n",
+              "t AS (SELECT `Transaction Date` AS day, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT t.day, t.revenue, t.revenue / c.customers AS revenue_per_customer FROM t CROSS JOIN c ORDER BY t.day"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "a0ffbbc465cd57ea874eab2e1c576780",
+        "question": [
+          "Day by day, how much revenue was earned per registered customer?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise ID`, `Franchise Name`, MEASURE(`Review Count`) AS review_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews\n",
+              "WHERE `Franchise Country` = 'Australia'\n",
+              "GROUP BY `Franchise ID`, `Franchise Name`\n",
+              "ORDER BY review_count DESC, `Franchise ID`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "a123fb40899a591fb3fb59356e20be10",
+        "question": [
+          "List each Australian franchise with its number of reviews."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Franchises With Sales`) AS franchises_with_sales FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "a3884db56d135b428f5b208ad9c3ecbc",
+        "question": [
+          "How many stores recorded at least one sale?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Franchise Count`) AS franchise_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises\n",
+              "WHERE NOT `Has Known Supplier`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "a6ed2854c6b857e0b72605cf25f1365c",
+        "question": [
+          "How many franchises point to a supplier that is missing from the supplier table?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Country`, MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL ORDER BY franchise_count DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "a706681b2c7a57c0818ee94df9785986",
+        "question": [
+          "How many franchises are located in each country?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Franchise Count`) AS franchise_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "a72be15141d15629a6829244f12348ec",
+        "question": [
+          "How many franchise locations do we have in total?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH s AS (SELECT `Supplier Ingredient` AS ingredient, MEASURE(`Supplier Count`) AS suppliers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL),\n",
+              "t AS (SELECT `Supplier Ingredient` AS ingredient, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT s.ingredient, s.suppliers, COALESCE(t.revenue, 0) AS revenue FROM s LEFT JOIN t ON s.ingredient = t.ingredient ORDER BY revenue DESC, s.ingredient"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "a73713302dc55285a66647ef482b009e",
+        "question": [
+          "For each ingredient, how many suppliers provide it and how much revenue did the franchises using it earn?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH t AS (SELECT `Franchise Country` AS country, MEASURE(`Revenue`) AS gross_sales FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL),\n",
+              "r AS (SELECT `Franchise Country` AS country, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL),\n",
+              "f AS (SELECT `Franchise Country` AS country, MEASURE(`Franchise Count`) AS outlets FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL)\n",
+              "SELECT t.country, t.gross_sales / r.reviews AS sales_per_review, f.outlets FROM t JOIN r ON t.country = r.country JOIN f ON t.country = f.country ORDER BY sales_per_review DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "a7f1694a675d521cae783474f3ad34fe",
+        "question": [
+          "Rank franchise countries by gross sales per review and include how many outlets each has."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Review Count`) AS review_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews\n",
+              "WHERE `Franchise Country` = 'Japan'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "a9bb8ab943385577bad5e2a7a1e0a018",
+        "question": [
+          "How many reviews were left for franchises in Japan?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers WHERE `Supplier Approved` <> 'Y'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "ac00797294e454e2849a6109b702119a",
+        "question": [
+          "How many suppliers are not approved?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Review Count`) AS review_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews\n",
+              "WHERE `Franchise Size` IN ('XL', 'XXL')"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "acf4a0782fe8501bb1aa210c5562b16d",
+        "question": [
+          "How many reviews were left for our two largest size classes (XL and XXL) combined?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Customer Count`) AS customer_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "WHERE `Customer Country` = 'USA'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "ada100386c475374bb1ecdc0fc0fc6be",
+        "question": [
+          "How many of our customers come from the United States?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT `Franchise Size` AS size, `Franchise Size Rank` AS size_rank, MEASURE(`Franchise Count`) AS outlets FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),\n",
+              "t AS (SELECT `Franchise Size` AS size, MEASURE(`Revenue`) AS turnover FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT f.size, t.turnover, f.outlets, t.turnover / f.outlets AS turnover_per_outlet FROM f LEFT JOIN t ON f.size = t.size ORDER BY f.size_rank"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "af8e94b6125b5655acb22d1712de4d64",
+        "question": [
+          "What is the turnover per outlet for each store size, counting all outlets of that size?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH s AS (SELECT `Supplier Name` AS supplier, `Supplier City` AS supplier_city FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL),\n",
+              "t AS (SELECT `Supplier Name` AS supplier, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT s.supplier_city, SUM(t.revenue) AS revenue\n",
+              "FROM t JOIN s ON t.supplier = s.supplier GROUP BY s.supplier_city ORDER BY revenue DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b11d743f233e57a18e482f8764924f0c",
+        "question": [
+          "Which supplier cities are behind the most franchise revenue?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH r AS (SELECT `Franchise Size` AS size, `Franchise Size Rank` AS size_rank, MEASURE(`Reviews per Franchise`) AS reviews_per_franchise FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL),\n",
+              "t AS (SELECT `Franchise Size` AS size, MEASURE(`Revenue per Franchise`) AS revenue_per_franchise FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT r.size, r.reviews_per_franchise, t.revenue_per_franchise FROM r JOIN t ON r.size = t.size ORDER BY r.size_rank"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b4b6de13affd5c6c987eb8984242bda8",
+        "question": [
+          "By store size, put reviews per franchise next to revenue per franchise."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Customer Count`) AS customer_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "WHERE `Customer Continent` = 'North America' AND `Customer Gender` = 'male'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b6bf9eca493d5837b8127fc45e88a22a",
+        "question": [
+          "How many male customers live in North America?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier Continent`, MEASURE(`Franchise Count`) AS franchise_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises\n",
+              "GROUP BY `Supplier Continent`\n",
+              "ORDER BY franchise_count DESC, `Supplier Continent`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b77b7641f2ba5d27a76c39e9e0ac78a0",
+        "question": [
+          "Break down our franchises by the continent their supplier is based in."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT `Franchise Country` AS country, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),\n",
+              "t AS (SELECT `Franchise Country` AS country, MEASURE(`Franchises With Sales`) AS franchises_with_sales FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT f.country, f.franchises, COALESCE(t.franchises_with_sales, 0) AS franchises_with_sales\n",
+              "FROM f LEFT JOIN t ON f.country = t.country ORDER BY f.franchises DESC, f.country"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b8b9ca384d0750208b1f11d335ede7f6",
+        "question": [
+          "In each country, how many franchises exist and how many of them recorded at least one sale?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise City`, MEASURE(`Review Count`) AS review_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews\n",
+              "GROUP BY `Franchise City`\n",
+              "ORDER BY review_count DESC, `Franchise City`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b91edf45595f5bee9ba2c8cd61959695",
+        "question": [
+          "What is the feedback count for each store city?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Review Date`, MEASURE(`Review Count`) AS review_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews\n",
+              "GROUP BY `Review Date`\n",
+              "ORDER BY `Review Date`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b943ac2431435df5afe76914e46110a9",
+        "question": [
+          "How many reviews were loaded on each review date?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Approved Supplier Share`) AS approved_supplier_share FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers WHERE `Supplier Size` = 'XXL'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "bba027a2dde657468ffaa636ae9a78d6",
+        "question": [
+          "What share of XXL suppliers are approved?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Customer Continent`, MEASURE(`Active Customers`) AS active_customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY active_customers DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "bc41f9c4a38859ed970ead426051e7b6",
+        "question": [
+          "How many customers bought something, by customer home continent?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Franchise Count`) AS franchise_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises\n",
+              "WHERE `Franchise Country` = 'Spain'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "bdc1b347e3155438925a8bce03978ac5",
+        "question": [
+          "How many franchises do we have in Spain?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT `Supplier Ingredient` AS ingredient, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),\n",
+              "t AS (SELECT `Supplier Ingredient` AS ingredient, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT f.ingredient, f.franchises, COALESCE(t.revenue, 0) AS revenue\n",
+              "FROM f LEFT JOIN t ON f.ingredient = t.ingredient ORDER BY revenue DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "c0f5e90a64325601814b77f39ce7e597",
+        "question": [
+          "For each ingredient, how many franchises does it go to and how much revenue did those franchises bring in?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH top AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL ORDER BY reviews DESC, franchise_id LIMIT 5)\n",
+              "SELECT `Day of Week` AS weekday, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Franchise ID` IN (SELECT franchise_id FROM top) GROUP BY ALL ORDER BY revenue DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "c1508c2fea5c50dda7a63222af903cfb",
+        "question": [
+          "On which weekday do the 5 most-reviewed franchises sell the most?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Review Count`) AS review_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews\n",
+              "WHERE `Franchise Country` = 'Brazil'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "c203d733d11e53d990c3b9f0a501cfa4",
+        "question": [
+          "How many reviews did franchises in Brazil receive?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "c3b4bfd26a4b55d88862b4c15e79f9b6",
+        "question": [
+          "How many ingredient suppliers do we work with?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Customer Count`) AS customer_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "WHERE `Customer Continent` = 'Asia'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "c485571660555505b30ce2ae8d0f9fd3",
+        "question": [
+          "How big is our customer base in Asia?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier Continent`, MEASURE(`Approved Supplier Share`) AS approved_supplier_share FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL ORDER BY `Supplier Continent`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "c5482bfd63965603b9f1aaf10de25a68",
+        "question": [
+          "What percentage of suppliers on each continent are approved?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Customer Count`) AS customer_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "WHERE `Customer Country` = 'Japan' AND `Customer Gender` = 'female'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "c780d8512c095050961f87d678121f90",
+        "question": [
+          "How many female customers are from Japan?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Size`, `Franchise Size Rank`, MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises WHERE `Franchise Country` = 'Australia' GROUP BY ALL ORDER BY `Franchise Size Rank`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "c99af112fcd05fe3919b48cde288a600",
+        "question": [
+          "In Australia, how many franchises fall into each size class, smallest first?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Transaction Count`) AS transaction_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Payment Method` = 'Mastercard' AND `Franchise Size` = 'XXL'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "ca717bebe73557058a52e9fe75e35df0",
+        "question": [
+          "How many Mastercard transactions happened at XXL franchises?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Payment Method`, MEASURE(`Units per Transaction`) AS units_per_transaction FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY `Payment Method`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "ca81bc164d635554b5b3491fcd4b0b00",
+        "question": [
+          "What is the basket size for each tender type?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Transaction Count`) AS transaction_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE HOUR(`Transaction Time`) >= 8 AND HOUR(`Transaction Time`) < 12"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "cf311be5126d59e0a0dc97adfac30d86",
+        "question": [
+          "How many transactions happened between 8am and noon (before 12:00)?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH t AS (SELECT `Supplier Continent` AS continent, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL),\n",
+              "s AS (SELECT `Supplier Continent` AS continent, MEASURE(`Supplier Count`) AS suppliers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL)\n",
+              "SELECT t.continent, t.revenue, t.revenue / SUM(t.revenue) OVER () AS revenue_share, COALESCE(s.suppliers, 0) AS suppliers\n",
+              "FROM t LEFT JOIN s ON t.continent = s.continent ORDER BY t.revenue DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "d0612692c9fc599ca63a78bc1b15a583",
+        "question": [
+          "For each supplier continent, what share of total revenue does it account for and how many suppliers are based there?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Size`, MEASURE(`Franchise Count`) AS franchise_count, MEASURE(`Franchises With Known Supplier`) AS franchises_with_known_supplier\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises\n",
+              "GROUP BY `Franchise Size`, `Franchise Size Rank`\n",
+              "ORDER BY `Franchise Size Rank`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "d17340e3c51256e080db74cba172541c",
+        "question": [
+          "For each franchise size from smallest to largest, how many franchises are there and how many have a known supplier?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH by_gender AS (\n",
+              "  SELECT `Customer Gender`, MEASURE(`Customer Count`) AS customer_count\n",
+              "  FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "  WHERE `Customer Country` = 'Australia'\n",
+              "  GROUP BY `Customer Gender`\n",
+              ")\n",
+              "SELECT SUM(CASE WHEN `Customer Gender` = 'female' THEN customer_count END) / SUM(CASE WHEN `Customer Gender` = 'male' THEN customer_count END) AS female_to_male_ratio\n",
+              "FROM by_gender"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "d20bd7205bb85171ae0140ae4c3fb5e6",
+        "question": [
+          "What is the ratio of female to male customers in Australia?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Supplier Coverage Rate`) AS supplier_coverage_rate FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "d2877d5477b45b8e83784c5dca7b6a6e",
+        "question": [
+          "What share of our franchises have a supplier on file?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier Continent`, MEASURE(`Approved Supplier Count`) AS approved_supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL ORDER BY `Supplier Continent`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "d77cddbc93d25effa9c6144c53ee6d91",
+        "question": [
+          "Count the approved vendors in each sourcing region."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Customer Gender`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY `Customer Gender`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "d99bc9526bf953e8b0a4f982d2f377cb",
+        "question": [
+          "What is revenue by customer gender?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises),\n",
+              "r AS (SELECT `Review Date` AS review_date, MEASURE(`Review Count`) AS reviews, MEASURE(`Reviewed Franchises`) AS reviewed_franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)\n",
+              "SELECT r.review_date, r.reviews, r.reviewed_franchises / f.franchises AS franchise_share FROM r CROSS JOIN f ORDER BY r.review_date"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "dec084dbeed35c0f8f2546994addb14b",
+        "question": [
+          "On each review date, how many reviews were recorded and what share of all franchises did they cover?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers WHERE `Supplier Continent` = 'Europe' AND `Supplier Size Rank` >= 3"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "dfc84d035ffa5a55a424b22e5b40871a",
+        "question": [
+          "How many European suppliers are size L or bigger?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT `Franchise Country` AS country, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),\n",
+              "t AS (SELECT `Franchise Country` AS country, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT f.country, t.revenue, f.franchises, t.revenue / f.franchises AS revenue_per_franchise\n",
+              "FROM f JOIN t ON f.country = t.country ORDER BY revenue_per_franchise DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "e0c70855f9af5837a7c6c8e112c02af1",
+        "question": [
+          "What is revenue per franchise location in each country, counting every franchise in the network?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH c AS (SELECT `Customer Gender` AS gender, MEASURE(`Customer Count`) AS customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers GROUP BY ALL),\n",
+              "t AS (SELECT `Customer Gender` AS gender, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT c.gender, c.customers, t.revenue, t.revenue / c.customers AS revenue_per_customer\n",
+              "FROM c JOIN t ON c.gender = t.gender ORDER BY c.gender"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "e11b5f896d745c23b41be47848630791",
+        "question": [
+          "Is spending per customer different between female and male customers?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises WHERE `Franchise Country` = 'US' AND `Franchise Size Rank` >= 4"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "e1698448234c59848377c7f1e2261a65",
+        "question": [
+          "How many franchises in the United States are size XL or larger?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Customer Gender`, MEASURE(`Customer Count`) AS customer_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "GROUP BY `Customer Gender`\n",
+              "ORDER BY `Customer Gender`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "ecb1c13e59a958cca03ac739a2f15c2f",
+        "question": [
+          "What is the gender split of our customer base?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH f AS (SELECT `Franchise ID` AS franchise_id, `Franchise Name` AS franchise_name, `Franchise Size` AS size, `Has Known Supplier` AS has_known_supplier FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),\n",
+              "t AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)\n",
+              "SELECT f.franchise_id, f.franchise_name, f.size, f.has_known_supplier, COALESCE(t.revenue, 0) AS revenue FROM f LEFT JOIN t ON f.franchise_id = t.franchise_id ORDER BY revenue, f.franchise_id LIMIT 10"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "ece5719e125d59c2845cb4e2eb01ec50",
+        "question": [
+          "For each franchise, give its name, size and whether its supplier is known, plus its revenue; show the 10 lowest earners."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Average Order Value`) AS average_order_value FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Customer Country` = 'USA'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "ee40b3afc9c55f1088974647fcd4df62",
+        "question": [
+          "What is the average ticket for customers from the USA?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier Ingredient`, MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers WHERE `Supplier Continent` = 'South America' GROUP BY ALL ORDER BY `Supplier Ingredient`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "ef092eded4bc5208859bad534f2e8085",
+        "question": [
+          "Which ingredients do our South American suppliers provide, and how many suppliers provide each?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Customer Count`) AS customer_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "f055367dde505048bdfaeac49d500d06",
+        "question": [
+          "How many registered customers do we have?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Supplier Ingredient`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY revenue DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "f0ebf0cab25f56f7825c88062cbf7064",
+        "question": [
+          "What is revenue by supplier ingredient?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Units Sold`) AS units_sold FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "f2b7da265c465d13a43146ea8bce0ad3",
+        "question": [
+          "How many units did we sell overall?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Franchise Country`, MEASURE(`Units per Transaction`) AS units_per_transaction FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY `Franchise Country`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "f32fc5eabcbb5839962d36134ddb792c",
+        "question": [
+          "How many units per transaction do franchises in each country sell?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Product`, MEASURE(`Average Unit Price`) AS average_unit_price FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY `Product`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "f511b0b0cfc45213a086a09bf18a936e",
+        "question": [
+          "What is the average unit price of each product?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Transaction Date` = DATE'2024-05-17'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "f5fa7ebb59245d319c861595ab246c59",
+        "question": [
+          "What was revenue on 2024-05-17, the last day in the data?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Review Count`) AS review_count, MEASURE(`Reviewed Franchises`) AS reviewed_franchises\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews\n",
+              "WHERE `Franchise Country` = 'US'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "f6ee9bff49ef535b92c6e0516cc123e5",
+        "question": [
+          "How many reviews did our US locations get, and how many of those locations were reviewed?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Customer Country`, `Customer Gender`, MEASURE(`Customer Count`) AS customer_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "GROUP BY `Customer Country`, `Customer Gender`\n",
+              "ORDER BY `Customer Country`, `Customer Gender`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "f781ca99e587536188e0f02e20ebdb19",
+        "question": [
+          "Show the number of customers by country and gender."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH t AS (SELECT `Franchise Size` AS size, `Franchise Size Rank` AS size_rank, MEASURE(`Transaction Count`) AS transactions FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL),\n",
+              "r AS (SELECT `Franchise Size` AS size, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)\n",
+              "SELECT t.size, t.transactions, r.reviews, 100.0 * r.reviews / t.transactions AS reviews_per_100_transactions\n",
+              "FROM t JOIN r ON t.size = r.size ORDER BY t.size_rank"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "f97db54595575d82bceb38c3cd4d74b2",
+        "question": [
+          "How many reviews were written per 100 transactions for each franchise size?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises WHERE NOT `Has Known Supplier`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "fbc847556beb5b92a5ca1d73909a5ffa",
+        "question": [
+          "How many franchises point to a supplier that is missing from the supplier list?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH top AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL ORDER BY reviews DESC, franchise_id LIMIT 5)\n",
+              "SELECT `Payment Method` AS payment_method, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions\n",
+              "WHERE `Franchise ID` IN (SELECT franchise_id FROM top) GROUP BY ALL ORDER BY revenue DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "fbda742156435aefbfba246b54620aa4",
+        "question": [
+          "At the 5 most-reviewed franchises, how is revenue split by payment method?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Customer Continent`, MEASURE(`Customer Count`) AS customer_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers\n",
+              "GROUP BY `Customer Continent`\n",
+              "ORDER BY customer_count DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "fc68e7be96345ca89aadf7104ae22a40",
+        "question": [
+          "Count our shoppers by region."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Average Order Value`) AS average_order_value FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "fce346057f785d5389fbf46a1cc0667f",
+        "question": [
+          "What is the average order value across all sales?"
+        ]
+      }
+    ]
+  },
   "config": {
     "sample_questions": [
       {
