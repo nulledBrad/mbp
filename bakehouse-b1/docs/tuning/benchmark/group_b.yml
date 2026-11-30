@@ -1,0 +1,413 @@
+# Benchmark questions: view group B (bakehouse_sales), session 10b.
+# Views: mv_bakehouse_sales_franchises, mv_bakehouse_sales_suppliers, mv_bakehouse_sales_transactions
+# (second half of ontology-metric-views/metric_views/manifest.json by name: views[len//2:]).
+# expected_sql checked read-only on the build warehouse on 2026-11-30: 68/68 SUCCEEDED.
+# Single-view questions only; ids prefixed b-. Tokens ${target_catalog}.${target_schema} are rendered before execution.
+
+- id: b-f01
+  question: "How many bakery locations does the franchise network have in total?"
+  expected_sql: >-
+    SELECT MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+  tags: ["type:simple", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count"]
+
+- id: b-f02
+  question: "How many franchises are located in each country?"
+  expected_sql: >-
+    SELECT `Franchise Country`, MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL ORDER BY franchise_count DESC
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Franchise Country"]
+
+- id: b-f03
+  question: "How many franchises does each city have?"
+  expected_sql: >-
+    SELECT `Franchise City`, MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL ORDER BY franchise_count DESC
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Franchise City"]
+
+- id: b-f04
+  question: "How many franchises do we have in Japan?"
+  expected_sql: >-
+    SELECT MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises WHERE `Franchise Country` = 'Japan'
+  tags: ["type:filter", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Franchise Country"]
+
+- id: b-f05
+  question: "How many franchises in the United States are size XL or larger?"
+  expected_sql: >-
+    SELECT MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises WHERE `Franchise Country` = 'US' AND `Franchise Size Rank` >= 4
+  tags: ["type:filter", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Franchise Country", "dimension:Franchise Size Rank"]
+
+- id: b-f06
+  question: "In Australia, how many franchises fall into each size class, smallest first?"
+  expected_sql: >-
+    SELECT `Franchise Size`, `Franchise Size Rank`, MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises WHERE `Franchise Country` = 'Australia' GROUP BY ALL ORDER BY `Franchise Size Rank`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Franchise Size", "dimension:Franchise Size Rank", "dimension:Franchise Country"]
+
+- id: b-f07
+  question: "What share of our franchises have a supplier on file?"
+  expected_sql: >-
+    SELECT MEASURE(`Supplier Coverage Rate`) AS supplier_coverage_rate FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+  tags: ["type:ratio", "view:mv_bakehouse_sales_franchises", "measure:Supplier Coverage Rate"]
+
+- id: b-f08
+  question: "What is the supplier coverage rate of franchises in each country?"
+  expected_sql: >-
+    SELECT `Franchise Country`, MEASURE(`Supplier Coverage Rate`) AS supplier_coverage_rate FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL ORDER BY `Franchise Country`
+  tags: ["type:ratio", "view:mv_bakehouse_sales_franchises", "measure:Supplier Coverage Rate", "dimension:Franchise Country"]
+
+- id: b-f09
+  question: "How many outlets does each vendor serve?"
+  expected_sql: >-
+    SELECT `Supplier Name`, MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL ORDER BY franchise_count DESC
+  tags: ["type:synonym", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Supplier Name"]
+
+- id: b-f10
+  question: "How many franchises point to a supplier that is missing from the supplier list?"
+  expected_sql: >-
+    SELECT MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises WHERE NOT `Has Known Supplier`
+  tags: ["type:edge", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Has Known Supplier"]
+
+- id: b-f11
+  question: "How many franchises with a known supplier are served from each supplier continent?"
+  expected_sql: >-
+    SELECT `Supplier Continent`, MEASURE(`Franchises With Known Supplier`) AS franchises_with_known_supplier FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises WHERE `Has Known Supplier` GROUP BY ALL ORDER BY `Supplier Continent`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_franchises", "measure:Franchises With Known Supplier", "dimension:Supplier Continent", "dimension:Has Known Supplier"]
+
+- id: b-f12
+  question: "How many stores get each ingredient from their supplier?"
+  expected_sql: >-
+    SELECT `Supplier Ingredient`, MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL ORDER BY `Supplier Ingredient`
+  tags: ["type:synonym", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Supplier Ingredient"]
+
+- id: b-f13
+  question: "Which franchises (ID and name) are in Seattle?"
+  expected_sql: >-
+    SELECT `Franchise ID`, `Franchise Name` FROM (SELECT `Franchise ID`, `Franchise Name`, MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises WHERE `Franchise City` = 'Seattle' GROUP BY ALL) ORDER BY `Franchise ID`
+  tags: ["type:filter", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Franchise ID", "dimension:Franchise Name", "dimension:Franchise City"]
+
+- id: b-f14
+  question: "Which franchise names are used by more than one location, and how many locations share each?"
+  expected_sql: >-
+    SELECT `Franchise Name`, MEASURE(`Franchise Count`) AS franchise_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL HAVING franchise_count > 1 ORDER BY `Franchise Name`
+  tags: ["type:edge", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Franchise Name"]
+
+- id: b-f15
+  question: "How many franchises have a supplier we can identify?"
+  expected_sql: >-
+    SELECT MEASURE(`Franchises With Known Supplier`) AS franchises_with_known_supplier FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+  tags: ["type:simple", "view:mv_bakehouse_sales_franchises", "measure:Franchises With Known Supplier"]
+
+- id: b-s01
+  question: "How many ingredient suppliers do we work with?"
+  expected_sql: >-
+    SELECT MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers
+  tags: ["type:simple", "view:mv_bakehouse_sales_suppliers", "measure:Supplier Count"]
+
+- id: b-s02
+  question: "How many suppliers are there on each continent?"
+  expected_sql: >-
+    SELECT `Supplier Continent`, MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL ORDER BY supplier_count DESC, `Supplier Continent`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_suppliers", "measure:Supplier Count", "dimension:Supplier Continent"]
+
+- id: b-s03
+  question: "How many of our suppliers are based in Asia?"
+  expected_sql: >-
+    SELECT MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers WHERE `Supplier Continent` = 'Asia'
+  tags: ["type:filter", "view:mv_bakehouse_sales_suppliers", "measure:Supplier Count", "dimension:Supplier Continent"]
+
+- id: b-s04
+  question: "How many suppliers are in each size class, from smallest to largest?"
+  expected_sql: >-
+    SELECT `Supplier Size`, `Supplier Size Rank`, MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL ORDER BY `Supplier Size Rank`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_suppliers", "measure:Supplier Count", "dimension:Supplier Size", "dimension:Supplier Size Rank"]
+
+- id: b-s05
+  question: "How many European suppliers are size L or bigger?"
+  expected_sql: >-
+    SELECT MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers WHERE `Supplier Continent` = 'Europe' AND `Supplier Size Rank` >= 3
+  tags: ["type:filter", "view:mv_bakehouse_sales_suppliers", "measure:Supplier Count", "dimension:Supplier Continent", "dimension:Supplier Size Rank"]
+
+- id: b-s06
+  question: "What percentage of suppliers on each continent are approved?"
+  expected_sql: >-
+    SELECT `Supplier Continent`, MEASURE(`Approved Supplier Share`) AS approved_supplier_share FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL ORDER BY `Supplier Continent`
+  tags: ["type:ratio", "view:mv_bakehouse_sales_suppliers", "measure:Approved Supplier Share", "dimension:Supplier Continent"]
+
+- id: b-s07
+  question: "How many approved suppliers do we have?"
+  expected_sql: >-
+    SELECT MEASURE(`Approved Supplier Count`) AS approved_supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers
+  tags: ["type:simple", "view:mv_bakehouse_sales_suppliers", "measure:Approved Supplier Count"]
+
+- id: b-s08
+  question: "Which vendor provides our cinnamon?"
+  expected_sql: >-
+    SELECT `Supplier Name` FROM (SELECT `Supplier Name`, MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers WHERE `Supplier Ingredient` = 'cinnamon' GROUP BY ALL)
+  tags: ["type:synonym", "view:mv_bakehouse_sales_suppliers", "measure:Supplier Count", "dimension:Supplier Name", "dimension:Supplier Ingredient"]
+
+- id: b-s09
+  question: "Count the approved vendors in each sourcing region."
+  expected_sql: >-
+    SELECT `Supplier Continent`, MEASURE(`Approved Supplier Count`) AS approved_supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL ORDER BY `Supplier Continent`
+  tags: ["type:synonym", "view:mv_bakehouse_sales_suppliers", "measure:Approved Supplier Count", "dimension:Supplier Continent"]
+
+- id: b-s10
+  question: "Which cities are our suppliers located in, and how many suppliers are in each?"
+  expected_sql: >-
+    SELECT `Supplier City`, MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL ORDER BY `Supplier City`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_suppliers", "measure:Supplier Count", "dimension:Supplier City"]
+
+- id: b-s11
+  question: "List the ID and name of every supplier based in Africa."
+  expected_sql: >-
+    SELECT `Supplier ID`, `Supplier Name` FROM (SELECT `Supplier ID`, `Supplier Name`, MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers WHERE `Supplier Continent` = 'Africa' GROUP BY ALL) ORDER BY `Supplier ID`
+  tags: ["type:filter", "view:mv_bakehouse_sales_suppliers", "measure:Supplier Count", "dimension:Supplier ID", "dimension:Supplier Name", "dimension:Supplier Continent"]
+
+- id: b-s12
+  question: "How many suppliers are not approved?"
+  expected_sql: >-
+    SELECT MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers WHERE `Supplier Approved` <> 'Y'
+  tags: ["type:edge", "view:mv_bakehouse_sales_suppliers", "measure:Supplier Count", "dimension:Supplier Approved"]
+
+- id: b-s13
+  question: "What share of XXL suppliers are approved?"
+  expected_sql: >-
+    SELECT MEASURE(`Approved Supplier Share`) AS approved_supplier_share FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers WHERE `Supplier Size` = 'XXL'
+  tags: ["type:ratio", "view:mv_bakehouse_sales_suppliers", "measure:Approved Supplier Share", "dimension:Supplier Size"]
+
+- id: b-s14
+  question: "Which ingredients do our South American suppliers provide, and how many suppliers provide each?"
+  expected_sql: >-
+    SELECT `Supplier Ingredient`, MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers WHERE `Supplier Continent` = 'South America' GROUP BY ALL ORDER BY `Supplier Ingredient`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_suppliers", "measure:Supplier Count", "dimension:Supplier Ingredient", "dimension:Supplier Continent"]
+
+- id: b-s15
+  question: "How are suppliers split by approval status?"
+  expected_sql: >-
+    SELECT `Supplier Approved`, MEASURE(`Supplier Count`) AS supplier_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_suppliers", "measure:Supplier Count", "dimension:Supplier Approved"]
+
+- id: b-t01
+  question: "How many units did we sell overall?"
+  expected_sql: >-
+    SELECT MEASURE(`Units Sold`) AS units_sold FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions
+  tags: ["type:simple", "view:mv_bakehouse_sales_transactions", "measure:Units Sold"]
+
+- id: b-t02
+  question: "How many sales transactions were recorded in total?"
+  expected_sql: >-
+    SELECT MEASURE(`Transaction Count`) AS transaction_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions
+  tags: ["type:simple", "view:mv_bakehouse_sales_transactions", "measure:Transaction Count"]
+
+- id: b-t03
+  question: "Show revenue for each day in the data."
+  expected_sql: >-
+    SELECT `Transaction Date`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY `Transaction Date`
+  tags: ["type:time", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Transaction Date"]
+
+- id: b-t04
+  question: "Which day of the week brings in the most revenue?"
+  expected_sql: >-
+    SELECT `Day of Week`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY revenue DESC LIMIT 1
+  tags: ["type:time", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Day of Week"]
+
+- id: b-t05
+  question: "Compare revenue for the weeks starting 2024-05-06 and 2024-05-13."
+  expected_sql: >-
+    SELECT `Transaction Week`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Transaction Week` IN (DATE'2024-05-06', DATE'2024-05-13') GROUP BY ALL ORDER BY `Transaction Week`
+  tags: ["type:time", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Transaction Week"]
+
+- id: b-t06
+  question: "What were total sales in May 2024?"
+  expected_sql: >-
+    SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Transaction Month` = DATE'2024-05-01'
+  tags: ["type:time", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Transaction Month"]
+
+- id: b-t07
+  question: "How many transactions happened between 8am and noon (before 12:00)?"
+  expected_sql: >-
+    SELECT MEASURE(`Transaction Count`) AS transaction_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE HOUR(`Transaction Time`) >= 8 AND HOUR(`Transaction Time`) < 12
+  tags: ["type:time", "view:mv_bakehouse_sales_transactions", "measure:Transaction Count", "dimension:Transaction Time"]
+
+- id: b-t08
+  question: "How many units of each product were sold?"
+  expected_sql: >-
+    SELECT `Product`, MEASURE(`Units Sold`) AS units_sold FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY units_sold DESC
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_transactions", "measure:Units Sold", "dimension:Product"]
+
+- id: b-t09
+  question: "How much revenue did each payment method bring in?"
+  expected_sql: >-
+    SELECT `Payment Method`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY revenue DESC
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Payment Method"]
+
+- id: b-t10
+  question: "How much revenue came from Visa payments?"
+  expected_sql: >-
+    SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Payment Method` = 'Visa'
+  tags: ["type:filter", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Payment Method"]
+
+- id: b-t11
+  question: "What is revenue by franchise country?"
+  expected_sql: >-
+    SELECT `Franchise Country`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY revenue DESC
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Franchise Country"]
+
+- id: b-t12
+  question: "What were sales at our United States franchises?"
+  expected_sql: >-
+    SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Franchise Country` = 'US'
+  tags: ["type:filter", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Franchise Country"]
+
+- id: b-t13
+  question: "Show revenue by franchise size, smallest size first."
+  expected_sql: >-
+    SELECT `Franchise Size`, `Franchise Size Rank`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY `Franchise Size Rank`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Franchise Size", "dimension:Franchise Size Rank"]
+
+- id: b-t14
+  question: "How much revenue did our stores in Tokyo generate?"
+  expected_sql: >-
+    SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Franchise City` = 'Tokyo'
+  tags: ["type:filter", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Franchise City"]
+
+- id: b-t15
+  question: "Which 3 franchises handled the most transactions?"
+  expected_sql: >-
+    SELECT `Franchise ID`, `Franchise Name`, MEASURE(`Transaction Count`) AS transaction_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY transaction_count DESC LIMIT 3
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_transactions", "measure:Transaction Count", "dimension:Franchise ID", "dimension:Franchise Name"]
+
+- id: b-t16
+  question: "How much revenue is attributed to each supplier, including franchises with an unknown supplier?"
+  expected_sql: >-
+    SELECT `Supplier Name`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY revenue DESC
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Supplier Name"]
+
+- id: b-t17
+  question: "What is revenue by supplier ingredient?"
+  expected_sql: >-
+    SELECT `Supplier Ingredient`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY revenue DESC
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Supplier Ingredient"]
+
+- id: b-t18
+  question: "How does revenue split by the continent of the franchise supplier?"
+  expected_sql: >-
+    SELECT `Supplier Continent`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY revenue DESC
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Supplier Continent"]
+
+- id: b-t19
+  question: "How much revenue came from franchises served by an approved supplier?"
+  expected_sql: >-
+    SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Supplier Approved` = 'Y'
+  tags: ["type:filter", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Supplier Approved"]
+
+- id: b-t20
+  question: "How much revenue comes from franchises whose supplier is not in the supplier table?"
+  expected_sql: >-
+    SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Supplier Name` = 'Unknown supplier'
+  tags: ["type:edge", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Supplier Name"]
+
+- id: b-t21
+  question: "How much did customers from Japan spend?"
+  expected_sql: >-
+    SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Customer Country` = 'Japan'
+  tags: ["type:filter", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Customer Country"]
+
+- id: b-t22
+  question: "How many customers bought something, by customer home continent?"
+  expected_sql: >-
+    SELECT `Customer Continent`, MEASURE(`Active Customers`) AS active_customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY active_customers DESC
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_transactions", "measure:Active Customers", "dimension:Customer Continent"]
+
+- id: b-t23
+  question: "What is revenue by customer gender?"
+  expected_sql: >-
+    SELECT `Customer Gender`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY `Customer Gender`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Customer Gender"]
+
+- id: b-t24
+  question: "How many transactions were made by customers who live in Smithfort?"
+  expected_sql: >-
+    SELECT MEASURE(`Transaction Count`) AS transaction_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Customer City` = 'Smithfort'
+  tags: ["type:filter", "view:mv_bakehouse_sales_transactions", "measure:Transaction Count", "dimension:Customer City"]
+
+- id: b-t25
+  question: "What is the average order value across all sales?"
+  expected_sql: >-
+    SELECT MEASURE(`Average Order Value`) AS average_order_value FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions
+  tags: ["type:ratio", "view:mv_bakehouse_sales_transactions", "measure:Average Order Value"]
+
+- id: b-t26
+  question: "What is the average unit price of each product?"
+  expected_sql: >-
+    SELECT `Product`, MEASURE(`Average Unit Price`) AS average_unit_price FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY `Product`
+  tags: ["type:ratio", "view:mv_bakehouse_sales_transactions", "measure:Average Unit Price", "dimension:Product"]
+
+- id: b-t27
+  question: "How many units per transaction do franchises in each country sell?"
+  expected_sql: >-
+    SELECT `Franchise Country`, MEASURE(`Units per Transaction`) AS units_per_transaction FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY `Franchise Country`
+  tags: ["type:ratio", "view:mv_bakehouse_sales_transactions", "measure:Units per Transaction", "dimension:Franchise Country"]
+
+- id: b-t28
+  question: "What is revenue per franchise in each country?"
+  expected_sql: >-
+    SELECT `Franchise Country`, MEASURE(`Revenue per Franchise`) AS revenue_per_franchise FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY revenue_per_franchise DESC
+  tags: ["type:ratio", "view:mv_bakehouse_sales_transactions", "measure:Revenue per Franchise", "dimension:Franchise Country"]
+
+- id: b-t29
+  question: "What is the basket size for each tender type?"
+  expected_sql: >-
+    SELECT `Payment Method`, MEASURE(`Units per Transaction`) AS units_per_transaction FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY `Payment Method`
+  tags: ["type:synonym", "view:mv_bakehouse_sales_transactions", "measure:Units per Transaction", "dimension:Payment Method"]
+
+- id: b-t30
+  question: "How many unique buyers did we have?"
+  expected_sql: >-
+    SELECT MEASURE(`Active Customers`) AS active_customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions
+  tags: ["type:synonym", "view:mv_bakehouse_sales_transactions", "measure:Active Customers"]
+
+- id: b-t31
+  question: "How many stores recorded at least one sale?"
+  expected_sql: >-
+    SELECT MEASURE(`Franchises With Sales`) AS franchises_with_sales FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions
+  tags: ["type:synonym", "view:mv_bakehouse_sales_transactions", "measure:Franchises With Sales"]
+
+- id: b-t32
+  question: "What was turnover on each weekday?"
+  expected_sql: >-
+    SELECT `Day of Week`, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY revenue DESC
+  tags: ["type:synonym", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Day of Week"]
+
+- id: b-t33
+  question: "What was revenue on 2024-05-17, the last day in the data?"
+  expected_sql: >-
+    SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Transaction Date` = DATE'2024-05-17'
+  tags: ["type:edge", "view:mv_bakehouse_sales_transactions", "measure:Revenue", "dimension:Transaction Date"]
+
+- id: b-t34
+  question: "What was the average order value on 2024-06-01?"
+  expected_sql: >-
+    SELECT MEASURE(`Average Order Value`) AS average_order_value FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Transaction Date` = DATE'2024-06-01'
+  tags: ["type:edge", "view:mv_bakehouse_sales_transactions", "measure:Average Order Value", "dimension:Transaction Date"]
+
+- id: b-t35
+  question: "What is the average selling price of Pearly Pies?"
+  expected_sql: >-
+    SELECT MEASURE(`Average Unit Price`) AS average_unit_price FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Product` = 'Pearly Pies'
+  tags: ["type:synonym", "view:mv_bakehouse_sales_transactions", "measure:Average Unit Price", "dimension:Product"]
+
+- id: b-t36
+  question: "How many Mastercard transactions happened at XXL franchises?"
+  expected_sql: >-
+    SELECT MEASURE(`Transaction Count`) AS transaction_count FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Payment Method` = 'Mastercard' AND `Franchise Size` = 'XXL'
+  tags: ["type:filter", "view:mv_bakehouse_sales_transactions", "measure:Transaction Count", "dimension:Payment Method", "dimension:Franchise Size"]
+
+- id: b-t37
+  question: "What is the average ticket for customers from the USA?"
+  expected_sql: >-
+    SELECT MEASURE(`Average Order Value`) AS average_order_value FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Customer Country` = 'USA'
+  tags: ["type:synonym", "view:mv_bakehouse_sales_transactions", "measure:Average Order Value", "dimension:Customer Country"]
+
+- id: b-t38
+  question: "What are sales per store for each franchise size?"
+  expected_sql: >-
+    SELECT `Franchise Size`, `Franchise Size Rank`, MEASURE(`Revenue per Franchise`) AS revenue_per_franchise FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL ORDER BY `Franchise Size Rank`
+  tags: ["type:synonym", "view:mv_bakehouse_sales_transactions", "measure:Revenue per Franchise", "dimension:Franchise Size", "dimension:Franchise Size Rank"]

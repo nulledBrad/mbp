@@ -1,0 +1,430 @@
+# Benchmark questions, view group A (session 10a, wave 6) for domain bakehouse_sales.
+# Views (first half of ontology-metric-views/metric_views/manifest.json by name, 5 views -> first 3):
+#   mv_bakehouse_sales_customer_reviews, mv_bakehouse_sales_customers, mv_bakehouse_sales_franchises
+# Single-view questions only; cross-view questions are in cross_view.yml (session 10c).
+# expected_sql uses ${target_catalog}.${target_schema} tokens. Every statement was rendered and run
+# read-only on the dev target warehouse; all reached SUCCEEDED. Date checked: 2026-11-30.
+# Tag expect:zero marks questions whose correct answer is 0 (value not present in the data).
+
+# ---- mv_bakehouse_sales_customer_reviews (a-001 .. a-018)
+- id: a-001
+  question: How many customer reviews do we have in total?
+  expected_sql: |-
+    SELECT MEASURE(`Review Count`) AS review_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+  tags: ["type:simple", "view:mv_bakehouse_sales_customer_reviews", "measure:Review Count"]
+- id: a-002
+  question: How many different franchises have received at least one review?
+  expected_sql: |-
+    SELECT MEASURE(`Reviewed Franchises`) AS reviewed_franchises
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+  tags: ["type:simple", "view:mv_bakehouse_sales_customer_reviews", "measure:Reviewed Franchises"]
+- id: a-003
+  question: On average, how many reviews does each reviewed franchise get?
+  expected_sql: |-
+    SELECT MEASURE(`Reviews per Franchise`) AS reviews_per_franchise
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+  tags: ["type:ratio", "view:mv_bakehouse_sales_customer_reviews", "measure:Reviews per Franchise"]
+- id: a-004
+  question: Break down review volume by franchise size, from the smallest size class to the largest.
+  expected_sql: |-
+    SELECT `Franchise Size`, MEASURE(`Review Count`) AS review_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+    GROUP BY `Franchise Size`, `Franchise Size Rank`
+    ORDER BY `Franchise Size Rank`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_customer_reviews", "measure:Review Count", "dimension:Franchise Size", "dimension:Franchise Size Rank"]
+- id: a-005
+  question: For each country, how many reviews were written and how many of its locations were reviewed?
+  expected_sql: |-
+    SELECT `Franchise Country`, MEASURE(`Review Count`) AS review_count, MEASURE(`Reviewed Franchises`) AS reviewed_franchises
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+    GROUP BY `Franchise Country`
+    ORDER BY review_count DESC
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_customer_reviews", "measure:Review Count", "measure:Reviewed Franchises", "dimension:Franchise Country"]
+- id: a-006
+  question: How many reviews were loaded on each review date?
+  expected_sql: |-
+    SELECT `Review Date`, MEASURE(`Review Count`) AS review_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+    GROUP BY `Review Date`
+    ORDER BY `Review Date`
+  tags: ["type:time", "view:mv_bakehouse_sales_customer_reviews", "measure:Review Count", "dimension:Review Date"]
+- id: a-007
+  question: How many reviews came in during the last week of May 2024 (May 25 to May 31)?
+  expected_sql: |-
+    SELECT MEASURE(`Review Count`) AS review_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+    WHERE `Review Date` BETWEEN DATE'2024-05-25' AND DATE'2024-05-31'
+  tags: ["type:time", "view:mv_bakehouse_sales_customer_reviews", "measure:Review Count", "dimension:Review Date"]
+- id: a-008
+  question: How many reviews were left for franchises in Japan?
+  expected_sql: |-
+    SELECT MEASURE(`Review Count`) AS review_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+    WHERE `Franchise Country` = 'Japan'
+  tags: ["type:filter", "view:mv_bakehouse_sales_customer_reviews", "measure:Review Count", "dimension:Franchise Country"]
+- id: a-009
+  question: How many reviews did our US locations get, and how many of those locations were reviewed?
+  expected_sql: |-
+    SELECT MEASURE(`Review Count`) AS review_count, MEASURE(`Reviewed Franchises`) AS reviewed_franchises
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+    WHERE `Franchise Country` = 'US'
+  tags: ["type:filter", "view:mv_bakehouse_sales_customer_reviews", "measure:Review Count", "measure:Reviewed Franchises", "dimension:Franchise Country"]
+- id: a-010
+  question: Rank our outlets by how much customer feedback each one has received.
+  expected_sql: |-
+    SELECT `Franchise ID`, `Franchise Name`, MEASURE(`Review Count`) AS review_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+    GROUP BY `Franchise ID`, `Franchise Name`
+    ORDER BY review_count DESC, `Franchise ID`
+  tags: ["type:synonym", "view:mv_bakehouse_sales_customer_reviews", "measure:Review Count", "dimension:Franchise ID", "dimension:Franchise Name"]
+- id: a-011
+  question: What is the feedback count for each store city?
+  expected_sql: |-
+    SELECT `Franchise City`, MEASURE(`Review Count`) AS review_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+    GROUP BY `Franchise City`
+    ORDER BY review_count DESC, `Franchise City`
+  tags: ["type:synonym", "view:mv_bakehouse_sales_customer_reviews", "measure:Review Count", "dimension:Franchise City"]
+- id: a-012
+  question: What is the average number of reviews per reviewed franchise in each country?
+  expected_sql: |-
+    SELECT `Franchise Country`, MEASURE(`Reviews per Franchise`) AS reviews_per_franchise
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+    GROUP BY `Franchise Country`
+    ORDER BY reviews_per_franchise DESC
+  tags: ["type:ratio", "view:mv_bakehouse_sales_customer_reviews", "measure:Reviews per Franchise", "dimension:Franchise Country"]
+- id: a-013
+  question: How many reviews did franchises in Brazil receive?
+  expected_sql: |-
+    SELECT MEASURE(`Review Count`) AS review_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+    WHERE `Franchise Country` = 'Brazil'
+  tags: ["type:edge", "view:mv_bakehouse_sales_customer_reviews", "measure:Review Count", "dimension:Franchise Country", "expect:zero"]
+- id: a-014
+  question: How many reviews were recorded on May 25, 2024?
+  expected_sql: |-
+    SELECT MEASURE(`Review Count`) AS review_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+    WHERE `Review Date` = DATE'2024-05-25'
+  tags: ["type:edge", "view:mv_bakehouse_sales_customer_reviews", "measure:Review Count", "dimension:Review Date", "expect:zero"]
+- id: a-015
+  question: List each Australian franchise with its number of reviews.
+  expected_sql: |-
+    SELECT `Franchise ID`, `Franchise Name`, MEASURE(`Review Count`) AS review_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+    WHERE `Franchise Country` = 'Australia'
+    GROUP BY `Franchise ID`, `Franchise Name`
+    ORDER BY review_count DESC, `Franchise ID`
+  tags: ["type:filter", "view:mv_bakehouse_sales_customer_reviews", "measure:Review Count", "dimension:Franchise ID", "dimension:Franchise Name", "dimension:Franchise Country"]
+- id: a-016
+  question: How many reviews were left for our two largest size classes (XL and XXL) combined?
+  expected_sql: |-
+    SELECT MEASURE(`Review Count`) AS review_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+    WHERE `Franchise Size` IN ('XL', 'XXL')
+  tags: ["type:filter", "view:mv_bakehouse_sales_customer_reviews", "measure:Review Count", "dimension:Franchise Size"]
+- id: a-017
+  question: How many shops in Tokyo have been reviewed by customers?
+  expected_sql: |-
+    SELECT MEASURE(`Reviewed Franchises`) AS reviewed_franchises
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+    WHERE `Franchise City` = 'Tokyo'
+  tags: ["type:synonym", "view:mv_bakehouse_sales_customer_reviews", "measure:Reviewed Franchises", "dimension:Franchise City"]
+- id: a-018
+  question: Show review count and reviews per franchise by country and franchise size.
+  expected_sql: |-
+    SELECT `Franchise Country`, `Franchise Size`, MEASURE(`Review Count`) AS review_count, MEASURE(`Reviews per Franchise`) AS reviews_per_franchise
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews
+    GROUP BY `Franchise Country`, `Franchise Size`, `Franchise Size Rank`
+    ORDER BY `Franchise Country`, `Franchise Size Rank`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_customer_reviews", "measure:Review Count", "measure:Reviews per Franchise", "dimension:Franchise Country", "dimension:Franchise Size", "dimension:Franchise Size Rank"]
+
+# ---- mv_bakehouse_sales_customers (a-019 .. a-036)
+- id: a-019
+  question: How many registered customers do we have?
+  expected_sql: |-
+    SELECT MEASURE(`Customer Count`) AS customer_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+  tags: ["type:simple", "view:mv_bakehouse_sales_customers", "measure:Customer Count"]
+- id: a-020
+  question: How many customers live in each country?
+  expected_sql: |-
+    SELECT `Customer Country`, MEASURE(`Customer Count`) AS customer_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+    GROUP BY `Customer Country`
+    ORDER BY customer_count DESC
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer Country"]
+- id: a-021
+  question: What is the gender split of our customer base?
+  expected_sql: |-
+    SELECT `Customer Gender`, MEASURE(`Customer Count`) AS customer_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+    GROUP BY `Customer Gender`
+    ORDER BY `Customer Gender`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer Gender"]
+- id: a-022
+  question: Show the number of customers by country and gender.
+  expected_sql: |-
+    SELECT `Customer Country`, `Customer Gender`, MEASURE(`Customer Count`) AS customer_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+    GROUP BY `Customer Country`, `Customer Gender`
+    ORDER BY `Customer Country`, `Customer Gender`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer Country", "dimension:Customer Gender"]
+- id: a-023
+  question: How many female customers are from Japan?
+  expected_sql: |-
+    SELECT MEASURE(`Customer Count`) AS customer_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+    WHERE `Customer Country` = 'Japan' AND `Customer Gender` = 'female'
+  tags: ["type:filter", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer Country", "dimension:Customer Gender"]
+- id: a-024
+  question: How many of our customers come from the United States?
+  expected_sql: |-
+    SELECT MEASURE(`Customer Count`) AS customer_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+    WHERE `Customer Country` = 'USA'
+  tags: ["type:synonym", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer Country"]
+- id: a-025
+  question: What percentage of our customers are male?
+  expected_sql: |-
+    WITH by_gender AS (
+      SELECT `Customer Gender`, MEASURE(`Customer Count`) AS customer_count
+      FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+      GROUP BY `Customer Gender`
+    )
+    SELECT 100.0 * SUM(CASE WHEN `Customer Gender` = 'male' THEN customer_count ELSE 0 END) / SUM(customer_count) AS male_pct
+    FROM by_gender
+  tags: ["type:ratio", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer Gender"]
+- id: a-026
+  question: What share of the customer base lives in Oceania?
+  expected_sql: |-
+    WITH by_continent AS (
+      SELECT `Customer Continent`, MEASURE(`Customer Count`) AS customer_count
+      FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+      GROUP BY `Customer Continent`
+    )
+    SELECT SUM(CASE WHEN `Customer Continent` = 'Oceania' THEN customer_count ELSE 0 END) / SUM(customer_count) AS oceania_share
+    FROM by_continent
+  tags: ["type:ratio", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer Continent"]
+- id: a-027
+  question: Which three customer home cities have the most customers?
+  expected_sql: |-
+    SELECT `Customer City`, MEASURE(`Customer Count`) AS customer_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+    GROUP BY `Customer City`
+    ORDER BY customer_count DESC, `Customer City`
+    LIMIT 3
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer City"]
+- id: a-028
+  question: How big is our customer base in Asia?
+  expected_sql: |-
+    SELECT MEASURE(`Customer Count`) AS customer_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+    WHERE `Customer Continent` = 'Asia'
+  tags: ["type:synonym", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer Continent"]
+- id: a-029
+  question: Count our shoppers by region.
+  expected_sql: |-
+    SELECT `Customer Continent`, MEASURE(`Customer Count`) AS customer_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+    GROUP BY `Customer Continent`
+    ORDER BY customer_count DESC
+  tags: ["type:synonym", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer Continent"]
+- id: a-030
+  question: How many customers are from Canada?
+  expected_sql: |-
+    SELECT MEASURE(`Customer Count`) AS customer_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+    WHERE `Customer Country` = 'Canada'
+  tags: ["type:edge", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer Country", "expect:zero"]
+- id: a-031
+  question: How many customers have no gender recorded?
+  expected_sql: |-
+    SELECT MEASURE(`Customer Count`) AS customer_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+    WHERE `Customer Gender` IS NULL
+  tags: ["type:edge", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer Gender", "expect:zero"]
+- id: a-032
+  question: How many male customers live in North America?
+  expected_sql: |-
+    SELECT MEASURE(`Customer Count`) AS customer_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+    WHERE `Customer Continent` = 'North America' AND `Customer Gender` = 'male'
+  tags: ["type:filter", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer Continent", "dimension:Customer Gender"]
+- id: a-033
+  question: In how many different home cities do our customers live, and how many of those cities have more than one customer?
+  expected_sql: |-
+    WITH by_city AS (
+      SELECT `Customer City`, MEASURE(`Customer Count`) AS customer_count
+      FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+      GROUP BY `Customer City`
+    )
+    SELECT COUNT(*) AS customer_cities, COUNT_IF(customer_count > 1) AS cities_with_multiple_customers
+    FROM by_city
+  tags: ["type:edge", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer City"]
+- id: a-034
+  question: What is the ratio of female to male customers in Australia?
+  expected_sql: |-
+    WITH by_gender AS (
+      SELECT `Customer Gender`, MEASURE(`Customer Count`) AS customer_count
+      FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+      WHERE `Customer Country` = 'Australia'
+      GROUP BY `Customer Gender`
+    )
+    SELECT SUM(CASE WHEN `Customer Gender` = 'female' THEN customer_count END) / SUM(CASE WHEN `Customer Gender` = 'male' THEN customer_count END) AS female_to_male_ratio
+    FROM by_gender
+  tags: ["type:ratio", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer Country", "dimension:Customer Gender"]
+- id: a-035
+  question: How many customers live in Japan or Australia combined?
+  expected_sql: |-
+    SELECT MEASURE(`Customer Count`) AS customer_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+    WHERE `Customer Country` IN ('Japan', 'Australia')
+  tags: ["type:filter", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer Country"]
+- id: a-036
+  question: Rank continents by number of customers and show the female and male counts in each.
+  expected_sql: |-
+    SELECT `Customer Continent`, `Customer Gender`, MEASURE(`Customer Count`) AS customer_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers
+    GROUP BY `Customer Continent`, `Customer Gender`
+    ORDER BY `Customer Continent`, `Customer Gender`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_customers", "measure:Customer Count", "dimension:Customer Continent", "dimension:Customer Gender"]
+
+# ---- mv_bakehouse_sales_franchises (a-037 .. a-054)
+- id: a-037
+  question: How many franchise locations do we have in total?
+  expected_sql: |-
+    SELECT MEASURE(`Franchise Count`) AS franchise_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+  tags: ["type:simple", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count"]
+- id: a-038
+  question: How many franchises are served by a supplier that is on our supplier list?
+  expected_sql: |-
+    SELECT MEASURE(`Franchises With Known Supplier`) AS franchises_with_known_supplier
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+  tags: ["type:simple", "view:mv_bakehouse_sales_franchises", "measure:Franchises With Known Supplier"]
+- id: a-039
+  question: What percentage of franchises have a known supplier?
+  expected_sql: |-
+    SELECT MEASURE(`Supplier Coverage Rate`) AS supplier_coverage_rate
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+  tags: ["type:ratio", "view:mv_bakehouse_sales_franchises", "measure:Supplier Coverage Rate"]
+- id: a-040
+  question: What is the supplier coverage rate in each country?
+  expected_sql: |-
+    SELECT `Franchise Country`, MEASURE(`Franchises With Known Supplier`) AS franchises_with_known_supplier, MEASURE(`Franchise Count`) AS franchise_count, MEASURE(`Supplier Coverage Rate`) AS supplier_coverage_rate
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+    GROUP BY `Franchise Country`
+    ORDER BY franchise_count DESC, `Franchise Country`
+  tags: ["type:ratio", "view:mv_bakehouse_sales_franchises", "measure:Supplier Coverage Rate", "measure:Franchises With Known Supplier", "measure:Franchise Count", "dimension:Franchise Country"]
+- id: a-041
+  question: How many franchises does each country have?
+  expected_sql: |-
+    SELECT `Franchise Country`, MEASURE(`Franchise Count`) AS franchise_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+    GROUP BY `Franchise Country`
+    ORDER BY franchise_count DESC, `Franchise Country`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Franchise Country"]
+- id: a-042
+  question: Which cities have more than one franchise?
+  expected_sql: |-
+    SELECT `Franchise City`, MEASURE(`Franchise Count`) AS franchise_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+    GROUP BY `Franchise City`
+    HAVING MEASURE(`Franchise Count`) > 1
+    ORDER BY franchise_count DESC, `Franchise City`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Franchise City"]
+- id: a-043
+  question: How many franchises are located in Japan?
+  expected_sql: |-
+    SELECT MEASURE(`Franchise Count`) AS franchise_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+    WHERE `Franchise Country` = 'Japan'
+  tags: ["type:filter", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Franchise Country"]
+- id: a-044
+  question: How many stores do we operate in the United States?
+  expected_sql: |-
+    SELECT MEASURE(`Franchise Count`) AS franchise_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+    WHERE `Franchise Country` = 'US'
+  tags: ["type:synonym", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Franchise Country"]
+- id: a-045
+  question: How many franchises are supplied with each ingredient?
+  expected_sql: |-
+    SELECT `Supplier Ingredient`, MEASURE(`Franchise Count`) AS franchise_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+    GROUP BY `Supplier Ingredient`
+    ORDER BY franchise_count DESC, `Supplier Ingredient`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Supplier Ingredient"]
+- id: a-046
+  question: Break down our franchises by the continent their supplier is based in.
+  expected_sql: |-
+    SELECT `Supplier Continent`, MEASURE(`Franchise Count`) AS franchise_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+    GROUP BY `Supplier Continent`
+    ORDER BY franchise_count DESC, `Supplier Continent`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Supplier Continent"]
+- id: a-047
+  question: How many franchises point to a supplier that is missing from the supplier table?
+  expected_sql: |-
+    SELECT MEASURE(`Franchise Count`) AS franchise_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+    WHERE NOT `Has Known Supplier`
+  tags: ["type:edge", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Has Known Supplier"]
+- id: a-048
+  question: Which franchises are supplied by Cacao Wonders? Give their IDs and names.
+  expected_sql: |-
+    SELECT `Franchise ID`, `Franchise Name`, MEASURE(`Franchise Count`) AS franchise_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+    WHERE `Supplier Name` = 'Cacao Wonders'
+    GROUP BY `Franchise ID`, `Franchise Name`
+    ORDER BY `Franchise ID`
+  tags: ["type:filter", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Supplier Name", "dimension:Franchise ID", "dimension:Franchise Name"]
+- id: a-049
+  question: For each franchise size from smallest to largest, how many franchises are there and how many have a known supplier?
+  expected_sql: |-
+    SELECT `Franchise Size`, MEASURE(`Franchise Count`) AS franchise_count, MEASURE(`Franchises With Known Supplier`) AS franchises_with_known_supplier
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+    GROUP BY `Franchise Size`, `Franchise Size Rank`
+    ORDER BY `Franchise Size Rank`
+  tags: ["type:breakdown", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "measure:Franchises With Known Supplier", "dimension:Franchise Size", "dimension:Franchise Size Rank"]
+- id: a-050
+  question: How many outlets does each vendor serve?
+  expected_sql: |-
+    SELECT `Supplier Name`, MEASURE(`Franchise Count`) AS franchise_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+    GROUP BY `Supplier Name`
+    ORDER BY franchise_count DESC, `Supplier Name`
+  tags: ["type:synonym", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Supplier Name"]
+- id: a-051
+  question: How many franchises do we have in Spain?
+  expected_sql: |-
+    SELECT MEASURE(`Franchise Count`) AS franchise_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+    WHERE `Franchise Country` = 'Spain'
+  tags: ["type:edge", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Franchise Country", "expect:zero"]
+- id: a-052
+  question: What is the supplier coverage rate for our XL and XXL franchises?
+  expected_sql: |-
+    SELECT MEASURE(`Supplier Coverage Rate`) AS supplier_coverage_rate
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+    WHERE `Franchise Size` IN ('XL', 'XXL')
+  tags: ["type:filter", "view:mv_bakehouse_sales_franchises", "measure:Supplier Coverage Rate", "dimension:Franchise Size"]
+- id: a-053
+  question: Are any franchise names used by more than one location? Show those names with their location counts.
+  expected_sql: |-
+    SELECT `Franchise Name`, MEASURE(`Franchise Count`) AS franchise_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+    GROUP BY `Franchise Name`
+    HAVING MEASURE(`Franchise Count`) > 1
+    ORDER BY franchise_count DESC, `Franchise Name`
+  tags: ["type:edge", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Franchise Name"]
+- id: a-054
+  question: What is the store count in each market?
+  expected_sql: |-
+    SELECT `Franchise Country`, MEASURE(`Franchise Count`) AS franchise_count
+    FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises
+    GROUP BY `Franchise Country`
+    ORDER BY franchise_count DESC, `Franchise Country`
+  tags: ["type:synonym", "view:mv_bakehouse_sales_franchises", "measure:Franchise Count", "dimension:Franchise Country"]

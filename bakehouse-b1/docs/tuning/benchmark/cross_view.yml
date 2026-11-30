@@ -1,0 +1,394 @@
+# Cross-view benchmark questions (session 10c, wave 6) for domain bakehouse_sales.
+# Each question needs two or more metric views; expected_sql joins per-view MEASURE() subqueries on a shared dimension.
+# expected_sql checked read-only on the build warehouse (2026-11-30): all 52 statements SUCCEEDED.
+# Tokens: ${target_catalog}.${target_schema} (rendered from docs/registration/resolved_target.json before running).
+questions:
+  - id: x-001
+    question: "For each franchise country, how much revenue was earned per customer review?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_customer_reviews.Review Count, dimension:mv_bakehouse_sales_transactions.Franchise Country, dimension:mv_bakehouse_sales_customer_reviews.Franchise Country]
+    expected_sql: |-
+      WITH rev AS (SELECT `Franchise Country` AS country, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL),
+      rv AS (SELECT `Franchise Country` AS country, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)
+      SELECT rev.country, rev.revenue, rv.reviews, rev.revenue / rv.reviews AS revenue_per_review
+      FROM rev JOIN rv ON rev.country = rv.country ORDER BY revenue_per_review DESC
+  - id: x-002
+    question: "Show the 10 highest-grossing franchises together with how many reviews each one received."
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_customer_reviews.Review Count, dimension:mv_bakehouse_sales_transactions.Franchise ID, dimension:mv_bakehouse_sales_transactions.Franchise Name, dimension:mv_bakehouse_sales_customer_reviews.Franchise ID]
+    expected_sql: |-
+      WITH rev AS (SELECT `Franchise ID` AS franchise_id, `Franchise Name` AS franchise_name, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL),
+      rv AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)
+      SELECT rev.franchise_id, rev.franchise_name, rev.revenue, COALESCE(rv.reviews, 0) AS reviews
+      FROM rev LEFT JOIN rv ON rev.franchise_id = rv.franchise_id ORDER BY rev.revenue DESC LIMIT 10
+  - id: x-003
+    question: "How many reviews were written per 100 transactions for each franchise size?"
+    tags: [type:ratio, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_transactions.Transaction Count, measure:mv_bakehouse_sales_customer_reviews.Review Count, dimension:mv_bakehouse_sales_transactions.Franchise Size, dimension:mv_bakehouse_sales_transactions.Franchise Size Rank, dimension:mv_bakehouse_sales_customer_reviews.Franchise Size]
+    expected_sql: |-
+      WITH t AS (SELECT `Franchise Size` AS size, `Franchise Size Rank` AS size_rank, MEASURE(`Transaction Count`) AS transactions FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL),
+      r AS (SELECT `Franchise Size` AS size, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)
+      SELECT t.size, t.transactions, r.reviews, 100.0 * r.reviews / t.transactions AS reviews_per_100_transactions
+      FROM t JOIN r ON t.size = r.size ORDER BY t.size_rank
+  - id: x-004
+    question: "In each country, how many franchises exist and how many of them recorded at least one sale?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, measure:mv_bakehouse_sales_franchises.Franchise Count, measure:mv_bakehouse_sales_transactions.Franchises With Sales, dimension:mv_bakehouse_sales_franchises.Franchise Country, dimension:mv_bakehouse_sales_transactions.Franchise Country]
+    expected_sql: |-
+      WITH f AS (SELECT `Franchise Country` AS country, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),
+      t AS (SELECT `Franchise Country` AS country, MEASURE(`Franchises With Sales`) AS franchises_with_sales FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT f.country, f.franchises, COALESCE(t.franchises_with_sales, 0) AS franchises_with_sales
+      FROM f LEFT JOIN t ON f.country = t.country ORDER BY f.franchises DESC, f.country
+  - id: x-005
+    question: "What is revenue per franchise location in each country, counting every franchise in the network?"
+    tags: [type:ratio, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_franchises.Franchise Count, dimension:mv_bakehouse_sales_transactions.Franchise Country, dimension:mv_bakehouse_sales_franchises.Franchise Country]
+    expected_sql: |-
+      WITH f AS (SELECT `Franchise Country` AS country, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),
+      t AS (SELECT `Franchise Country` AS country, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT f.country, t.revenue, f.franchises, t.revenue / f.franchises AS revenue_per_franchise
+      FROM f JOIN t ON f.country = t.country ORDER BY revenue_per_franchise DESC
+  - id: x-006
+    question: "By franchise country, compare the share of franchises with a known supplier to the revenue those countries generated."
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, measure:mv_bakehouse_sales_franchises.Supplier Coverage Rate, measure:mv_bakehouse_sales_franchises.Franchises With Known Supplier, measure:mv_bakehouse_sales_transactions.Revenue, dimension:mv_bakehouse_sales_franchises.Franchise Country, dimension:mv_bakehouse_sales_transactions.Franchise Country]
+    expected_sql: |-
+      WITH f AS (SELECT `Franchise Country` AS country, MEASURE(`Franchises With Known Supplier`) AS known_supplier_franchises, MEASURE(`Supplier Coverage Rate`) AS supplier_coverage_rate FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),
+      t AS (SELECT `Franchise Country` AS country, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT f.country, f.known_supplier_franchises, f.supplier_coverage_rate, t.revenue
+      FROM f JOIN t ON f.country = t.country ORDER BY t.revenue DESC
+  - id: x-007
+    question: "What share of registered customers in each home country actually made a purchase?"
+    tags: [type:ratio, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customers, measure:mv_bakehouse_sales_transactions.Active Customers, measure:mv_bakehouse_sales_customers.Customer Count, dimension:mv_bakehouse_sales_transactions.Customer Country, dimension:mv_bakehouse_sales_customers.Customer Country]
+    expected_sql: |-
+      WITH c AS (SELECT `Customer Country` AS country, MEASURE(`Customer Count`) AS customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers GROUP BY ALL),
+      t AS (SELECT `Customer Country` AS country, MEASURE(`Active Customers`) AS active_customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT c.country, c.customers, COALESCE(t.active_customers, 0) AS active_customers, COALESCE(t.active_customers, 0) / c.customers AS purchasing_share
+      FROM c LEFT JOIN t ON c.country = t.country ORDER BY c.country
+  - id: x-008
+    question: "For each customer continent, how much did customers spend on average per registered customer?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customers, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_customers.Customer Count, dimension:mv_bakehouse_sales_transactions.Customer Continent, dimension:mv_bakehouse_sales_customers.Customer Continent]
+    expected_sql: |-
+      WITH c AS (SELECT `Customer Continent` AS continent, MEASURE(`Customer Count`) AS customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers GROUP BY ALL),
+      t AS (SELECT `Customer Continent` AS continent, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT c.continent, c.customers, t.revenue, t.revenue / c.customers AS revenue_per_customer
+      FROM c JOIN t ON c.continent = t.continent ORDER BY revenue_per_customer DESC
+  - id: x-009
+    question: "Is spending per customer different between female and male customers?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customers, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_customers.Customer Count, dimension:mv_bakehouse_sales_transactions.Customer Gender, dimension:mv_bakehouse_sales_customers.Customer Gender]
+    expected_sql: |-
+      WITH c AS (SELECT `Customer Gender` AS gender, MEASURE(`Customer Count`) AS customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers GROUP BY ALL),
+      t AS (SELECT `Customer Gender` AS gender, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT c.gender, c.customers, t.revenue, t.revenue / c.customers AS revenue_per_customer
+      FROM c JOIN t ON c.gender = t.gender ORDER BY c.gender
+  - id: x-010
+    question: "For each supplier continent, how many suppliers are there and how many franchises do they serve?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_franchises, view:mv_bakehouse_sales_suppliers, measure:mv_bakehouse_sales_suppliers.Supplier Count, measure:mv_bakehouse_sales_franchises.Franchise Count, dimension:mv_bakehouse_sales_suppliers.Supplier Continent, dimension:mv_bakehouse_sales_franchises.Supplier Continent]
+    expected_sql: |-
+      WITH s AS (SELECT `Supplier Continent` AS continent, MEASURE(`Supplier Count`) AS suppliers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL),
+      f AS (SELECT `Supplier Continent` AS continent, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL)
+      SELECT COALESCE(s.continent, f.continent) AS continent, COALESCE(s.suppliers, 0) AS suppliers, COALESCE(f.franchises, 0) AS franchises
+      FROM s FULL OUTER JOIN f ON s.continent = f.continent ORDER BY franchises DESC, continent
+  - id: x-011
+    question: "For each ingredient, how many franchises does it go to and how much revenue did those franchises bring in?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, measure:mv_bakehouse_sales_franchises.Franchise Count, measure:mv_bakehouse_sales_transactions.Revenue, dimension:mv_bakehouse_sales_franchises.Supplier Ingredient, dimension:mv_bakehouse_sales_transactions.Supplier Ingredient]
+    expected_sql: |-
+      WITH f AS (SELECT `Supplier Ingredient` AS ingredient, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),
+      t AS (SELECT `Supplier Ingredient` AS ingredient, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT f.ingredient, f.franchises, COALESCE(t.revenue, 0) AS revenue
+      FROM f LEFT JOIN t ON f.ingredient = t.ingredient ORDER BY revenue DESC
+  - id: x-012
+    question: "How much revenue came from franchises supplied by small, medium, large and bigger suppliers?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_suppliers, measure:mv_bakehouse_sales_transactions.Revenue, dimension:mv_bakehouse_sales_transactions.Supplier Name, dimension:mv_bakehouse_sales_suppliers.Supplier Name, dimension:mv_bakehouse_sales_suppliers.Supplier Size, dimension:mv_bakehouse_sales_suppliers.Supplier Size Rank]
+    expected_sql: |-
+      WITH s AS (SELECT `Supplier Name` AS supplier, `Supplier Size` AS supplier_size, `Supplier Size Rank` AS size_rank FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL),
+      t AS (SELECT `Supplier Name` AS supplier, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT s.supplier_size, s.size_rank, SUM(t.revenue) AS revenue
+      FROM t JOIN s ON t.supplier = s.supplier GROUP BY s.supplier_size, s.size_rank ORDER BY s.size_rank
+  - id: x-013
+    question: "Which supplier cities are behind the most franchise revenue?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_suppliers, measure:mv_bakehouse_sales_transactions.Revenue, dimension:mv_bakehouse_sales_transactions.Supplier Name, dimension:mv_bakehouse_sales_suppliers.Supplier Name, dimension:mv_bakehouse_sales_suppliers.Supplier City]
+    expected_sql: |-
+      WITH s AS (SELECT `Supplier Name` AS supplier, `Supplier City` AS supplier_city FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL),
+      t AS (SELECT `Supplier Name` AS supplier, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT s.supplier_city, SUM(t.revenue) AS revenue
+      FROM t JOIN s ON t.supplier = s.supplier GROUP BY s.supplier_city ORDER BY revenue DESC
+  - id: x-014
+    question: "List every supplier by ID with the revenue of the franchises it supplies, including suppliers with no sales."
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_suppliers, measure:mv_bakehouse_sales_transactions.Revenue, dimension:mv_bakehouse_sales_suppliers.Supplier ID, dimension:mv_bakehouse_sales_suppliers.Supplier Name, dimension:mv_bakehouse_sales_transactions.Supplier Name]
+    expected_sql: |-
+      WITH s AS (SELECT `Supplier ID` AS supplier_id, `Supplier Name` AS supplier FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL),
+      t AS (SELECT `Supplier Name` AS supplier, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT s.supplier_id, s.supplier, COALESCE(t.revenue, 0) AS revenue
+      FROM s LEFT JOIN t ON s.supplier = t.supplier ORDER BY revenue DESC, s.supplier_id
+  - id: x-015
+    question: "What share of suppliers is approved, and what share of revenue flows through franchises with an approved supplier?"
+    tags: [type:ratio, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_suppliers, measure:mv_bakehouse_sales_suppliers.Approved Supplier Share, measure:mv_bakehouse_sales_transactions.Revenue, dimension:mv_bakehouse_sales_transactions.Supplier Approved]
+    expected_sql: |-
+      WITH s AS (SELECT MEASURE(`Approved Supplier Share`) AS approved_supplier_share FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers),
+      t AS (SELECT MEASURE(`Revenue`) FILTER (WHERE `Supplier Approved` = 'Y') AS approved_revenue, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions)
+      SELECT s.approved_supplier_share, t.approved_revenue / t.revenue AS approved_revenue_share FROM s CROSS JOIN t
+  - id: x-016
+    question: "By store size, put reviews per franchise next to revenue per franchise."
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_customer_reviews.Reviews per Franchise, measure:mv_bakehouse_sales_transactions.Revenue per Franchise, dimension:mv_bakehouse_sales_customer_reviews.Franchise Size, dimension:mv_bakehouse_sales_customer_reviews.Franchise Size Rank, dimension:mv_bakehouse_sales_transactions.Franchise Size]
+    expected_sql: |-
+      WITH r AS (SELECT `Franchise Size` AS size, `Franchise Size Rank` AS size_rank, MEASURE(`Reviews per Franchise`) AS reviews_per_franchise FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL),
+      t AS (SELECT `Franchise Size` AS size, MEASURE(`Revenue per Franchise`) AS revenue_per_franchise FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT r.size, r.reviews_per_franchise, t.revenue_per_franchise FROM r JOIN t ON r.size = t.size ORDER BY r.size_rank
+  - id: x-017
+    question: "Which 10 franchise cities had the most revenue, and how many reviews did their franchises get?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_customer_reviews.Review Count, dimension:mv_bakehouse_sales_transactions.Franchise City, dimension:mv_bakehouse_sales_customer_reviews.Franchise City]
+    expected_sql: |-
+      WITH t AS (SELECT `Franchise City` AS city, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL),
+      r AS (SELECT `Franchise City` AS city, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)
+      SELECT t.city, t.revenue, COALESCE(r.reviews, 0) AS reviews FROM t LEFT JOIN r ON t.city = r.city ORDER BY t.revenue DESC LIMIT 10
+  - id: x-018
+    question: "Do franchises with a known supplier get more reviews per franchise than those whose supplier is missing?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_franchises, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_customer_reviews.Review Count, measure:mv_bakehouse_sales_franchises.Franchise Count, dimension:mv_bakehouse_sales_franchises.Has Known Supplier, dimension:mv_bakehouse_sales_franchises.Franchise ID, dimension:mv_bakehouse_sales_customer_reviews.Franchise ID]
+    expected_sql: |-
+      WITH f AS (SELECT `Franchise ID` AS franchise_id, `Has Known Supplier` AS has_known_supplier FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),
+      r AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL),
+      n AS (SELECT `Has Known Supplier` AS has_known_supplier, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL)
+      SELECT f.has_known_supplier, n.franchises, SUM(COALESCE(r.reviews, 0)) AS reviews, SUM(COALESCE(r.reviews, 0)) / n.franchises AS reviews_per_franchise
+      FROM f LEFT JOIN r ON f.franchise_id = r.franchise_id JOIN n ON f.has_known_supplier = n.has_known_supplier
+      GROUP BY f.has_known_supplier, n.franchises ORDER BY f.has_known_supplier
+  - id: x-019
+    question: "How many reviews per franchise location does each country have, using the full franchise list?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_franchises, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_customer_reviews.Review Count, measure:mv_bakehouse_sales_franchises.Franchise Count, dimension:mv_bakehouse_sales_customer_reviews.Franchise Country, dimension:mv_bakehouse_sales_franchises.Franchise Country]
+    expected_sql: |-
+      WITH f AS (SELECT `Franchise Country` AS country, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),
+      r AS (SELECT `Franchise Country` AS country, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)
+      SELECT f.country, f.franchises, COALESCE(r.reviews, 0) AS reviews, COALESCE(r.reviews, 0) / f.franchises AS reviews_per_location
+      FROM f LEFT JOIN r ON f.country = r.country ORDER BY reviews_per_location DESC
+  - id: x-020
+    question: "For each franchise size, what is the average order value and how many franchises of that size exist?"
+    tags: [type:breakdown, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, measure:mv_bakehouse_sales_transactions.Average Order Value, measure:mv_bakehouse_sales_franchises.Franchise Count, dimension:mv_bakehouse_sales_transactions.Franchise Size, dimension:mv_bakehouse_sales_franchises.Franchise Size, dimension:mv_bakehouse_sales_franchises.Franchise Size Rank]
+    expected_sql: |-
+      WITH f AS (SELECT `Franchise Size` AS size, `Franchise Size Rank` AS size_rank, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),
+      t AS (SELECT `Franchise Size` AS size, MEASURE(`Average Order Value`) AS average_order_value FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT f.size, f.franchises, t.average_order_value FROM f LEFT JOIN t ON f.size = t.size ORDER BY f.size_rank
+  - id: x-021
+    question: "How many units were sold per franchise in each country, dividing by all franchises there?"
+    tags: [type:ratio, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, measure:mv_bakehouse_sales_transactions.Units Sold, measure:mv_bakehouse_sales_franchises.Franchise Count, dimension:mv_bakehouse_sales_transactions.Franchise Country, dimension:mv_bakehouse_sales_franchises.Franchise Country]
+    expected_sql: |-
+      WITH f AS (SELECT `Franchise Country` AS country, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),
+      t AS (SELECT `Franchise Country` AS country, MEASURE(`Units Sold`) AS units FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT f.country, t.units, f.franchises, t.units / f.franchises AS units_per_franchise FROM f JOIN t ON f.country = t.country ORDER BY units_per_franchise DESC
+  - id: x-022
+    question: "For each supplier continent, what share of total revenue does it account for and how many suppliers are based there?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_suppliers, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_suppliers.Supplier Count, dimension:mv_bakehouse_sales_transactions.Supplier Continent, dimension:mv_bakehouse_sales_suppliers.Supplier Continent]
+    expected_sql: |-
+      WITH t AS (SELECT `Supplier Continent` AS continent, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL),
+      s AS (SELECT `Supplier Continent` AS continent, MEASURE(`Supplier Count`) AS suppliers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL)
+      SELECT t.continent, t.revenue, t.revenue / SUM(t.revenue) OVER () AS revenue_share, COALESCE(s.suppliers, 0) AS suppliers
+      FROM t LEFT JOIN s ON t.continent = s.continent ORDER BY t.revenue DESC
+  - id: x-023
+    question: "Show weekly revenue for the franchise with the most reviews."
+    tags: [type:time, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_customer_reviews.Review Count, dimension:mv_bakehouse_sales_transactions.Transaction Week, dimension:mv_bakehouse_sales_transactions.Franchise ID, dimension:mv_bakehouse_sales_customer_reviews.Franchise ID]
+    expected_sql: |-
+      WITH top AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL ORDER BY reviews DESC, franchise_id LIMIT 1)
+      SELECT `Transaction Week` AS week, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions
+      WHERE `Franchise ID` IN (SELECT franchise_id FROM top) GROUP BY ALL ORDER BY week
+  - id: x-024
+    question: "What was monthly revenue per franchise across the whole network?"
+    tags: [type:time, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_franchises.Franchise Count, dimension:mv_bakehouse_sales_transactions.Transaction Month]
+    expected_sql: |-
+      WITH f AS (SELECT MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises),
+      t AS (SELECT `Transaction Month` AS month, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT t.month, t.revenue, f.franchises, t.revenue / f.franchises AS revenue_per_franchise FROM t CROSS JOIN f ORDER BY t.month
+  - id: x-025
+    question: "Day by day, how much revenue was earned per registered customer?"
+    tags: [type:time, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customers, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_customers.Customer Count, dimension:mv_bakehouse_sales_transactions.Transaction Date]
+    expected_sql: |-
+      WITH c AS (SELECT MEASURE(`Customer Count`) AS customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers),
+      t AS (SELECT `Transaction Date` AS day, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT t.day, t.revenue, t.revenue / c.customers AS revenue_per_customer FROM t CROSS JOIN c ORDER BY t.day
+  - id: x-026
+    question: "In the 10 customer home cities with the most registered customers, how many of those customers bought something?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customers, measure:mv_bakehouse_sales_customers.Customer Count, measure:mv_bakehouse_sales_transactions.Active Customers, dimension:mv_bakehouse_sales_customers.Customer City, dimension:mv_bakehouse_sales_transactions.Customer City]
+    expected_sql: |-
+      WITH c AS (SELECT `Customer City` AS city, MEASURE(`Customer Count`) AS customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers GROUP BY ALL),
+      t AS (SELECT `Customer City` AS city, MEASURE(`Active Customers`) AS active_customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT c.city, c.customers, COALESCE(t.active_customers, 0) AS active_customers FROM c LEFT JOIN t ON c.city = t.city
+      ORDER BY c.customers DESC, c.city LIMIT 10
+  - id: x-027
+    question: "At the 5 most-reviewed franchises, how is revenue split by payment method?"
+    tags: [type:filter, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_customer_reviews.Review Count, dimension:mv_bakehouse_sales_transactions.Payment Method, dimension:mv_bakehouse_sales_transactions.Franchise ID, dimension:mv_bakehouse_sales_customer_reviews.Franchise ID]
+    expected_sql: |-
+      WITH top AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL ORDER BY reviews DESC, franchise_id LIMIT 5)
+      SELECT `Payment Method` AS payment_method, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions
+      WHERE `Franchise ID` IN (SELECT franchise_id FROM top) GROUP BY ALL ORDER BY revenue DESC
+  - id: x-028
+    question: "Compare product revenue at franchises with a known supplier against franchises whose supplier is missing from the supplier list."
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, measure:mv_bakehouse_sales_transactions.Revenue, dimension:mv_bakehouse_sales_transactions.Product, dimension:mv_bakehouse_sales_transactions.Franchise ID, dimension:mv_bakehouse_sales_franchises.Franchise ID, dimension:mv_bakehouse_sales_franchises.Has Known Supplier]
+    expected_sql: |-
+      WITH f AS (SELECT `Franchise ID` AS franchise_id, `Has Known Supplier` AS has_known_supplier FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),
+      t AS (SELECT `Franchise ID` AS franchise_id, `Product` AS product, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT t.product, f.has_known_supplier, SUM(t.revenue) AS revenue FROM t JOIN f ON t.franchise_id = f.franchise_id
+      GROUP BY t.product, f.has_known_supplier ORDER BY t.product, f.has_known_supplier
+  - id: x-029
+    question: "How many franchises in the network have never made a sale?"
+    tags: [type:edge, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, measure:mv_bakehouse_sales_franchises.Franchise Count, measure:mv_bakehouse_sales_transactions.Franchises With Sales]
+    expected_sql: |-
+      SELECT f.franchises - t.franchises_with_sales AS franchises_without_sales
+      FROM (SELECT MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises) f CROSS JOIN (SELECT MEASURE(`Franchises With Sales`) AS franchises_with_sales FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions) t
+  - id: x-030
+    question: "How many franchises have sales but no customer reviews at all?"
+    tags: [type:edge, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_transactions.Franchises With Sales, measure:mv_bakehouse_sales_customer_reviews.Reviewed Franchises, dimension:mv_bakehouse_sales_transactions.Franchise ID, dimension:mv_bakehouse_sales_customer_reviews.Franchise ID]
+    expected_sql: |-
+      WITH t AS (SELECT `Franchise ID` AS franchise_id FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL),
+      r AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Reviewed Franchises`) AS reviewed FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)
+      SELECT COUNT(*) AS franchises_with_sales_but_no_reviews FROM t LEFT JOIN r ON t.franchise_id = r.franchise_id WHERE r.franchise_id IS NULL
+  - id: x-031
+    question: "What is the turnover per outlet for each store size, counting all outlets of that size?"
+    tags: [type:synonym, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_franchises.Franchise Count, dimension:mv_bakehouse_sales_transactions.Franchise Size, dimension:mv_bakehouse_sales_franchises.Franchise Size, dimension:mv_bakehouse_sales_franchises.Franchise Size Rank]
+    expected_sql: |-
+      WITH f AS (SELECT `Franchise Size` AS size, `Franchise Size Rank` AS size_rank, MEASURE(`Franchise Count`) AS outlets FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),
+      t AS (SELECT `Franchise Size` AS size, MEASURE(`Revenue`) AS turnover FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT f.size, t.turnover, f.outlets, t.turnover / f.outlets AS turnover_per_outlet FROM f LEFT JOIN t ON f.size = t.size ORDER BY f.size_rank
+  - id: x-032
+    question: "How many vendors are approved, and how much in sales came through stores whose vendor is approved?"
+    tags: [type:synonym, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_suppliers, measure:mv_bakehouse_sales_suppliers.Approved Supplier Count, measure:mv_bakehouse_sales_transactions.Revenue, dimension:mv_bakehouse_sales_transactions.Supplier Approved]
+    expected_sql: |-
+      SELECT s.approved_suppliers, t.approved_revenue
+      FROM (SELECT MEASURE(`Approved Supplier Count`) AS approved_suppliers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers) s
+      CROSS JOIN (SELECT MEASURE(`Revenue`) AS approved_revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Supplier Approved` = 'Y') t
+  - id: x-033
+    question: "What share of franchises has a known supplier, and what share of revenue comes from those franchises?"
+    tags: [type:ratio, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, measure:mv_bakehouse_sales_franchises.Supplier Coverage Rate, measure:mv_bakehouse_sales_transactions.Revenue, dimension:mv_bakehouse_sales_transactions.Supplier Name]
+    expected_sql: |-
+      SELECT f.supplier_coverage_rate, t.known_revenue / t.revenue AS known_supplier_revenue_share
+      FROM (SELECT MEASURE(`Supplier Coverage Rate`) AS supplier_coverage_rate FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises) f
+      CROSS JOIN (SELECT MEASURE(`Revenue`) FILTER (WHERE `Supplier Name` <> 'Unknown supplier') AS known_revenue, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions) t
+  - id: x-034
+    question: "For customers from the USA, how many are registered and how much did they spend in total?"
+    tags: [type:filter, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customers, measure:mv_bakehouse_sales_customers.Customer Count, measure:mv_bakehouse_sales_transactions.Revenue, dimension:mv_bakehouse_sales_customers.Customer Country, dimension:mv_bakehouse_sales_transactions.Customer Country]
+    expected_sql: |-
+      SELECT c.customers, t.revenue
+      FROM (SELECT MEASURE(`Customer Count`) AS customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers WHERE `Customer Country` = 'USA') c
+      CROSS JOIN (SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Customer Country` = 'USA') t
+  - id: x-035
+    question: "For Japan, give the number of franchises, their total revenue and the number of reviews they received."
+    tags: [type:filter, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_franchises.Franchise Count, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_customer_reviews.Review Count, dimension:mv_bakehouse_sales_franchises.Franchise Country, dimension:mv_bakehouse_sales_transactions.Franchise Country, dimension:mv_bakehouse_sales_customer_reviews.Franchise Country]
+    expected_sql: |-
+      SELECT f.franchises, t.revenue, r.reviews
+      FROM (SELECT MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises WHERE `Franchise Country` = 'Japan') f
+      CROSS JOIN (SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Franchise Country` = 'Japan') t
+      CROSS JOIN (SELECT MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews WHERE `Franchise Country` = 'Japan') r
+  - id: x-036
+    question: "For XL franchises, how many are there, what did they sell and how many reviews do they have?"
+    tags: [type:filter, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_franchises.Franchise Count, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_customer_reviews.Review Count, dimension:mv_bakehouse_sales_franchises.Franchise Size, dimension:mv_bakehouse_sales_transactions.Franchise Size, dimension:mv_bakehouse_sales_customer_reviews.Franchise Size]
+    expected_sql: |-
+      SELECT f.franchises, t.revenue, r.reviews
+      FROM (SELECT MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises WHERE `Franchise Size` = 'XL') f
+      CROSS JOIN (SELECT MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Franchise Size` = 'XL') t
+      CROSS JOIN (SELECT MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews WHERE `Franchise Size` = 'XL') r
+  - id: x-037
+    question: "For each ingredient, what is the average unit price and how many franchises use that ingredient's supplier?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, measure:mv_bakehouse_sales_transactions.Average Unit Price, measure:mv_bakehouse_sales_franchises.Franchise Count, dimension:mv_bakehouse_sales_transactions.Supplier Ingredient, dimension:mv_bakehouse_sales_franchises.Supplier Ingredient]
+    expected_sql: |-
+      WITH f AS (SELECT `Supplier Ingredient` AS ingredient, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),
+      t AS (SELECT `Supplier Ingredient` AS ingredient, MEASURE(`Average Unit Price`) AS average_unit_price FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT f.ingredient, f.franchises, t.average_unit_price FROM f LEFT JOIN t ON f.ingredient = t.ingredient ORDER BY t.average_unit_price DESC
+  - id: x-038
+    question: "By franchise country, show items per order and reviews per franchise side by side."
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_transactions.Units per Transaction, measure:mv_bakehouse_sales_customer_reviews.Reviews per Franchise, dimension:mv_bakehouse_sales_transactions.Franchise Country, dimension:mv_bakehouse_sales_customer_reviews.Franchise Country]
+    expected_sql: |-
+      WITH t AS (SELECT `Franchise Country` AS country, MEASURE(`Units per Transaction`) AS units_per_transaction FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL),
+      r AS (SELECT `Franchise Country` AS country, MEASURE(`Reviews per Franchise`) AS reviews_per_franchise FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)
+      SELECT t.country, t.units_per_transaction, r.reviews_per_franchise FROM t JOIN r ON t.country = r.country ORDER BY t.country
+  - id: x-039
+    question: "How much revenue did the 3 most-reviewed franchises take before noon versus from noon onward?"
+    tags: [type:filter, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_customer_reviews.Review Count, dimension:mv_bakehouse_sales_transactions.Transaction Time, dimension:mv_bakehouse_sales_transactions.Franchise ID, dimension:mv_bakehouse_sales_customer_reviews.Franchise ID]
+    expected_sql: |-
+      WITH top AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL ORDER BY reviews DESC, franchise_id LIMIT 3)
+      SELECT CASE WHEN HOUR(`Transaction Time`) < 12 THEN 'before noon' ELSE 'noon onward' END AS part_of_day, MEASURE(`Revenue`) AS revenue
+      FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Franchise ID` IN (SELECT franchise_id FROM top) GROUP BY ALL ORDER BY part_of_day
+  - id: x-040
+    question: "Week by week, what was the revenue per franchise in the network, and how many franchises were selling?"
+    tags: [type:time, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_transactions.Franchises With Sales, measure:mv_bakehouse_sales_franchises.Franchise Count, dimension:mv_bakehouse_sales_transactions.Transaction Week]
+    expected_sql: |-
+      WITH f AS (SELECT MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises),
+      t AS (SELECT `Transaction Week` AS week, MEASURE(`Revenue`) AS revenue, MEASURE(`Franchises With Sales`) AS selling_franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT t.week, t.selling_franchises, f.franchises, t.revenue / f.franchises AS revenue_per_franchise FROM t CROSS JOIN f ORDER BY t.week
+  - id: x-041
+    question: "On each review date, how many reviews were recorded and what share of all franchises did they cover?"
+    tags: [type:time, view:mv_bakehouse_sales_franchises, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_customer_reviews.Review Count, measure:mv_bakehouse_sales_customer_reviews.Reviewed Franchises, measure:mv_bakehouse_sales_franchises.Franchise Count, dimension:mv_bakehouse_sales_customer_reviews.Review Date]
+    expected_sql: |-
+      WITH f AS (SELECT MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises),
+      r AS (SELECT `Review Date` AS review_date, MEASURE(`Review Count`) AS reviews, MEASURE(`Reviewed Franchises`) AS reviewed_franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)
+      SELECT r.review_date, r.reviews, r.reviewed_franchises / f.franchises AS franchise_share FROM r CROSS JOIN f ORDER BY r.review_date
+  - id: x-042
+    question: "Approved versus not approved: how many suppliers fall in each group and how much revenue did their franchises generate?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_suppliers, measure:mv_bakehouse_sales_suppliers.Supplier Count, measure:mv_bakehouse_sales_transactions.Revenue, dimension:mv_bakehouse_sales_suppliers.Supplier Approved, dimension:mv_bakehouse_sales_transactions.Supplier Approved]
+    expected_sql: |-
+      WITH s AS (SELECT `Supplier Approved` AS approved, MEASURE(`Supplier Count`) AS suppliers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL),
+      t AS (SELECT `Supplier Approved` AS approved, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT COALESCE(s.approved, t.approved) AS approved, COALESCE(s.suppliers, 0) AS suppliers, COALESCE(t.revenue, 0) AS revenue
+      FROM s FULL OUTER JOIN t ON s.approved = t.approved ORDER BY approved
+  - id: x-043
+    question: "Which franchise names earn the most revenue per review? Show the top 10 with at least 3 reviews."
+    tags: [type:filter, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_customer_reviews.Review Count, dimension:mv_bakehouse_sales_transactions.Franchise ID, dimension:mv_bakehouse_sales_customer_reviews.Franchise ID, dimension:mv_bakehouse_sales_customer_reviews.Franchise Name]
+    expected_sql: |-
+      WITH r AS (SELECT `Franchise ID` AS franchise_id, `Franchise Name` AS franchise_name, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL),
+      t AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT r.franchise_id, r.franchise_name, t.revenue, r.reviews, t.revenue / r.reviews AS revenue_per_review
+      FROM r JOIN t ON r.franchise_id = t.franchise_id WHERE r.reviews >= 3 ORDER BY revenue_per_review DESC LIMIT 10
+  - id: x-044
+    question: "For each customer home continent, what share of its registered customers were active, and what was their average order value?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customers, measure:mv_bakehouse_sales_transactions.Active Customers, measure:mv_bakehouse_sales_transactions.Average Order Value, measure:mv_bakehouse_sales_customers.Customer Count, dimension:mv_bakehouse_sales_transactions.Customer Continent, dimension:mv_bakehouse_sales_customers.Customer Continent]
+    expected_sql: |-
+      WITH c AS (SELECT `Customer Continent` AS continent, MEASURE(`Customer Count`) AS customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers GROUP BY ALL),
+      t AS (SELECT `Customer Continent` AS continent, MEASURE(`Active Customers`) AS active_customers, MEASURE(`Average Order Value`) AS average_order_value FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT c.continent, c.customers, t.active_customers / c.customers AS active_share, t.average_order_value FROM c JOIN t ON c.continent = t.continent ORDER BY c.continent
+  - id: x-045
+    question: "How many franchises does each supplier serve, and what is that supplier's revenue per franchise?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, measure:mv_bakehouse_sales_franchises.Franchise Count, measure:mv_bakehouse_sales_transactions.Revenue, dimension:mv_bakehouse_sales_franchises.Supplier Name, dimension:mv_bakehouse_sales_transactions.Supplier Name]
+    expected_sql: |-
+      WITH f AS (SELECT `Supplier Name` AS supplier, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),
+      t AS (SELECT `Supplier Name` AS supplier, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT f.supplier, f.franchises, t.revenue, t.revenue / f.franchises AS revenue_per_franchise FROM f LEFT JOIN t ON f.supplier = t.supplier ORDER BY t.revenue DESC
+  - id: x-046
+    question: "By franchise city, how many franchise locations are there and how many reviews per location?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_franchises, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_franchises.Franchise Count, measure:mv_bakehouse_sales_customer_reviews.Review Count, dimension:mv_bakehouse_sales_franchises.Franchise City, dimension:mv_bakehouse_sales_customer_reviews.Franchise City]
+    expected_sql: |-
+      WITH f AS (SELECT `Franchise City` AS city, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),
+      r AS (SELECT `Franchise City` AS city, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL)
+      SELECT f.city, f.franchises, COALESCE(r.reviews, 0) / f.franchises AS reviews_per_location FROM f LEFT JOIN r ON f.city = r.city ORDER BY reviews_per_location DESC, f.city
+  - id: x-047
+    question: "For each franchise, give its name, size and whether its supplier is known, plus its revenue; show the 10 lowest earners."
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_franchises, measure:mv_bakehouse_sales_transactions.Revenue, dimension:mv_bakehouse_sales_franchises.Franchise ID, dimension:mv_bakehouse_sales_franchises.Franchise Name, dimension:mv_bakehouse_sales_franchises.Franchise Size, dimension:mv_bakehouse_sales_franchises.Has Known Supplier, dimension:mv_bakehouse_sales_transactions.Franchise ID]
+    expected_sql: |-
+      WITH f AS (SELECT `Franchise ID` AS franchise_id, `Franchise Name` AS franchise_name, `Franchise Size` AS size, `Has Known Supplier` AS has_known_supplier FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL),
+      t AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT f.franchise_id, f.franchise_name, f.size, f.has_known_supplier, COALESCE(t.revenue, 0) AS revenue FROM f LEFT JOIN t ON f.franchise_id = t.franchise_id ORDER BY revenue, f.franchise_id LIMIT 10
+  - id: x-048
+    question: "What share of all registered customers made a purchase at a franchise in each country?"
+    tags: [type:ratio, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customers, measure:mv_bakehouse_sales_transactions.Active Customers, measure:mv_bakehouse_sales_customers.Customer Count, dimension:mv_bakehouse_sales_transactions.Franchise Country]
+    expected_sql: |-
+      WITH c AS (SELECT MEASURE(`Customer Count`) AS customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customers),
+      t AS (SELECT `Franchise Country` AS country, MEASURE(`Active Customers`) AS active_customers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT t.country, t.active_customers, t.active_customers / c.customers AS share_of_customers FROM t CROSS JOIN c ORDER BY share_of_customers DESC
+  - id: x-049
+    question: "On which weekday do the 5 most-reviewed franchises sell the most?"
+    tags: [type:breakdown, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customer_reviews, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_customer_reviews.Review Count, dimension:mv_bakehouse_sales_transactions.Day of Week, dimension:mv_bakehouse_sales_transactions.Franchise ID, dimension:mv_bakehouse_sales_customer_reviews.Franchise ID]
+    expected_sql: |-
+      WITH top AS (SELECT `Franchise ID` AS franchise_id, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL ORDER BY reviews DESC, franchise_id LIMIT 5)
+      SELECT `Day of Week` AS weekday, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions WHERE `Franchise ID` IN (SELECT franchise_id FROM top) GROUP BY ALL ORDER BY revenue DESC
+  - id: x-050
+    question: "For suppliers by size class, how many suppliers are approved and how many franchises do they serve?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_franchises, view:mv_bakehouse_sales_suppliers, measure:mv_bakehouse_sales_suppliers.Approved Supplier Count, measure:mv_bakehouse_sales_suppliers.Supplier Count, measure:mv_bakehouse_sales_franchises.Franchise Count, dimension:mv_bakehouse_sales_suppliers.Supplier Size, dimension:mv_bakehouse_sales_suppliers.Supplier Size Rank, dimension:mv_bakehouse_sales_suppliers.Supplier Name, dimension:mv_bakehouse_sales_franchises.Supplier Name]
+    expected_sql: |-
+      WITH s AS (SELECT `Supplier Name` AS supplier, `Supplier Size` AS supplier_size, `Supplier Size Rank` AS size_rank, MEASURE(`Supplier Count`) AS suppliers, MEASURE(`Approved Supplier Count`) AS approved FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL),
+      f AS (SELECT `Supplier Name` AS supplier, MEASURE(`Franchise Count`) AS franchises FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL)
+      SELECT s.supplier_size, s.size_rank, SUM(s.suppliers) AS suppliers, SUM(s.approved) AS approved_suppliers, SUM(COALESCE(f.franchises, 0)) AS franchises
+      FROM s LEFT JOIN f ON s.supplier = f.supplier GROUP BY s.supplier_size, s.size_rank ORDER BY s.size_rank
+  - id: x-051
+    question: "Rank franchise countries by gross sales per review and include how many outlets each has."
+    tags: [type:synonym, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_customer_reviews, view:mv_bakehouse_sales_franchises, measure:mv_bakehouse_sales_transactions.Revenue, measure:mv_bakehouse_sales_customer_reviews.Review Count, measure:mv_bakehouse_sales_franchises.Franchise Count, dimension:mv_bakehouse_sales_transactions.Franchise Country, dimension:mv_bakehouse_sales_customer_reviews.Franchise Country, dimension:mv_bakehouse_sales_franchises.Franchise Country]
+    expected_sql: |-
+      WITH t AS (SELECT `Franchise Country` AS country, MEASURE(`Revenue`) AS gross_sales FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL),
+      r AS (SELECT `Franchise Country` AS country, MEASURE(`Review Count`) AS reviews FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_customer_reviews GROUP BY ALL),
+      f AS (SELECT `Franchise Country` AS country, MEASURE(`Franchise Count`) AS outlets FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_franchises GROUP BY ALL)
+      SELECT t.country, t.gross_sales / r.reviews AS sales_per_review, f.outlets FROM t JOIN r ON t.country = r.country JOIN f ON t.country = f.country ORDER BY sales_per_review DESC
+  - id: x-052
+    question: "For each ingredient, how many suppliers provide it and how much revenue did the franchises using it earn?"
+    tags: [type:cross_view, view:mv_bakehouse_sales_transactions, view:mv_bakehouse_sales_suppliers, measure:mv_bakehouse_sales_suppliers.Supplier Count, measure:mv_bakehouse_sales_transactions.Revenue, dimension:mv_bakehouse_sales_suppliers.Supplier Ingredient, dimension:mv_bakehouse_sales_transactions.Supplier Ingredient]
+    expected_sql: |-
+      WITH s AS (SELECT `Supplier Ingredient` AS ingredient, MEASURE(`Supplier Count`) AS suppliers FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_suppliers GROUP BY ALL),
+      t AS (SELECT `Supplier Ingredient` AS ingredient, MEASURE(`Revenue`) AS revenue FROM ${target_catalog}.${target_schema}.mv_bakehouse_sales_transactions GROUP BY ALL)
+      SELECT s.ingredient, s.suppliers, COALESCE(t.revenue, 0) AS revenue FROM s LEFT JOIN t ON s.ingredient = t.ingredient ORDER BY revenue DESC, s.ingredient
