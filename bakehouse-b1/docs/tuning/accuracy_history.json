@@ -104,5 +104,24 @@
       "correct": 124,
       "n": 137
     }
+  },
+  {
+    "changes": [
+      "transactions: Supplier City dimension (COALESCE(suppliers.city,'Unknown supplier')) with list-every-city comment (a1, ladder step 6, x-013)"
+    ],
+    "eval_run_id": "01f1ed18a7131eb6b3c80038c2524c8e",
+    "holdout": {
+      "accuracy": 0.8648648648648649,
+      "correct": 32,
+      "n": 37
+    },
+    "iteration": 5,
+    "label": "iteration_05",
+    "started_at": "2026-11-30T23:49:16+00:00",
+    "tuning": {
+      "accuracy": 0.8905109489051095,
+      "correct": 122,
+      "n": 137
+    }
   }
 ]

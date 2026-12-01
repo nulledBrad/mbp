@@ -145,6 +145,11 @@ dimensions:
   - name: Supplier Continent
     expr: COALESCE(franchises.suppliers.continent, 'Unknown supplier')
     comment: "Continent of the franchise's ingredient supplier ('Unknown supplier' when the supplier is missing)"
+  - name: Supplier City
+    expr: COALESCE(franchises.suppliers.city, 'Unknown supplier')
+    comment: "City of the franchise's ingredient supplier ('Unknown supplier' when the supplier is missing). For 'which supplier cities ...' questions, list every city ranked by the measure; keep only the top one when the question asks for a single city"
+    synonyms:
+      - supplier city
   - name: Supplier Approved
     expr: COALESCE(franchises.suppliers.approved, 'Unknown supplier')
     comment: "Supplier approval flag: 'Y' = approved supplier, 'Unknown supplier' when the supplier is missing. Only 'Y' counts as approved"
